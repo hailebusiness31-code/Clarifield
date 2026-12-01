@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --surface-obsidian: #09090b;
+  --surface-obsidian-elevated: #121216;
+  --surface-ivory: #faf9f6;
+  --surface-elevated: #ffffff;
+  --ink-primary: #0f172a;
+  --ink-muted: #475569;
+  --border-hairline: #e2e8f0;
+  --brand-emerald: #10b981;
+  --brand-emerald-dark: #059669;
+}
+
+@theme inline {
+  --color-obsidian: var(--surface-obsidian);
+  --color-ivory: var(--surface-ivory);
+  --color-emerald-brand: var(--brand-emerald);
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
