@@ -37,7 +37,7 @@ export function WorkspaceRolePreview({
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
       {/* Top Workspace Header + Instant Role Switcher */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-[#FAF9F6]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-[#FAF9F6]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div className="flex items-center gap-3">
             <Link

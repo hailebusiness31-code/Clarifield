@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Play, ShieldCheck } from "lucide-react";
-import { FIELD_REGIONS, RESEARCH_HUBS, ROLE_LIST } from "@/lib/clarifield-seed";
+import { ROLE_LIST } from "@/lib/clarifield-seed";
 
 interface LandingFooterProps {
   onReplayIntro: () => void;
@@ -8,74 +8,41 @@ interface LandingFooterProps {
 
 export function LandingFooter({ onReplayIntro }: LandingFooterProps) {
   return (
-    <footer className="border-t border-slate-200 bg-[#FAF9F6]">
-      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 sm:py-16">
-        <div className="grid gap-10 md:grid-cols-12">
-          <div className="space-y-4 md:col-span-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-emerald-400">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <span className="text-base font-semibold tracking-tight text-slate-900">
-                Clarifield
-              </span>
-            </div>
-            <p className="max-w-sm text-sm leading-relaxed text-slate-600">
-              The Global Trust Layer for Ground-Truth Field Data. Cryptographic
-              provenance, risk-adaptive verification, and instant multi-currency
-              escrow across frontier research corridors.
-            </p>
-            <button
-              type="button"
-              onClick={onReplayIntro}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-emerald-500/50 hover:text-slate-900 cursor-pointer"
-            >
-              <Play
-                className="h-3 w-3 fill-emerald-600 text-emerald-600"
-                aria-hidden="true"
-              />
-              <span>Replay Opening Cinema</span>
-            </button>
+    <footer className="border-t border-slate-200 bg-[#FAF9F6] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-6 px-4 py-8 sm:flex-row sm:items-center sm:px-8">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-emerald-400">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </div>
-
-          <div className="space-y-3 md:col-span-3">
-            <div className="font-mono text-xs font-semibold text-slate-900">
-              ROLE WORKSPACES
-            </div>
-            <ul className="space-y-2 text-sm text-slate-600">
-              {ROLE_LIST.map((role) => (
-                <li key={role.role}>
-                  <Link
-                    href={role.href}
-                    className="transition-colors hover:text-emerald-700"
-                  >
-                    {role.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="space-y-3 md:col-span-4">
-            <div className="font-mono text-xs font-semibold text-slate-900">
-              ACTIVE SEED CORRIDORS & HUBS
-            </div>
-            <p className="font-mono text-xs leading-relaxed text-slate-600">
-              Field Regions:{" "}
-              {FIELD_REGIONS.map((r) => `${r.name} (${r.countryCode})`).join(
-                " · "
-              )}
-            </p>
-            <p className="font-mono text-xs leading-relaxed text-slate-500">
-              Research Hubs:{" "}
-              {RESEARCH_HUBS.map((h) => h.city).join(" · ")}
-            </p>
-          </div>
+          <span className="text-sm font-semibold text-slate-900">
+            Clarifield
+          </span>
+          <span className="font-mono text-[11px] text-slate-500">
+            · PE · VN · KE · IN · MX
+          </span>
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-2 border-t border-slate-200/80 pt-6 font-mono text-xs text-slate-500 sm:flex-row">
-          <span>CLARIFIELD PROTOCOL · SHA-256 + FPIC CHAIN OF CUSTODY</span>
-          <span>ENTERPRISE RESEARCH INFRASTRUCTURE</span>
+        <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
+          {ROLE_LIST.map((role) => (
+            <Link
+              key={role.role}
+              href={role.href}
+              className="transition-colors hover:text-emerald-700"
+            >
+              {role.shortTitle}
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={onReplayIntro}
+            className="inline-flex items-center gap-1 text-slate-700 transition-colors hover:text-emerald-700 cursor-pointer"
+          >
+            <Play
+              className="h-3 w-3 fill-emerald-600 text-emerald-600"
+              aria-hidden="true"
+            />
+            <span>Replay Intro</span>
+          </button>
         </div>
       </div>
     </footer>

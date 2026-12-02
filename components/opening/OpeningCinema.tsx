@@ -1,144 +1,112 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowRight,
-  AudioLines,
-  CheckCircle2,
-  Cpu,
-  Globe2,
-  Lock,
-  MapPin,
-  ShieldCheck,
-  SkipForward,
-  Sparkles,
-  UserCheck,
-  Wallet,
-} from "lucide-react";
-import {
-  FIELD_REGIONS,
-  GLOBAL_NETWORK_METRICS,
-  RESEARCH_HUBS,
-  ROLE_LIST,
-  SEED_ESCROW_TRANSACTIONS,
-  SEED_EVIDENCE_SAMPLES,
-} from "@/lib/clarifield-seed";
-import type { RegionId } from "@/lib/clarifield-types";
+import { ArrowRight, ShieldCheck, SkipForward, Zap } from "lucide-react";
+import type { BrollApiPayload } from "@/app/api/media/broll/route";
+import type { GlobeQuickFocus } from "@/components/opening/ThreeGlobalEarth";
 
-const BlindSpotBrollStage = dynamic(
-  () => import("@/components/opening/BlindSpotBrollStage"),
+const CinematicVideoBackdrop = dynamic(
+  () => import("@/components/opening/CinematicVideoBackdrop"),
   {
     ssr: false,
     loading: () => <div className="absolute inset-0 bg-[#09090B]" />,
   }
 );
 
-const GlobalNetworkGlobe = dynamic(
-  () => import("@/components/opening/GlobalNetworkGlobe"),
+const ThreeGlobalEarth = dynamic(
+  () => import("@/components/opening/ThreeGlobalEarth"),
   {
     ssr: false,
     loading: () => (
-      <div className="flex aspect-square w-full max-w-[460px] items-center justify-center rounded-full border border-white/10 bg-[#121216]">
-        <div className="flex flex-col items-center gap-2 font-mono text-xs text-zinc-400">
-          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
-          <span>INITIALIZING 3D TELEMETRY GLOBE...</span>
-        </div>
+      <div className="flex h-full w-full items-center justify-center">
+        <div className="h-44 w-44 animate-pulse rounded-full border border-emerald-500/30 bg-emerald-500/5 sm:h-64 sm:w-64" />
       </div>
     ),
   }
 );
 
-const MORPH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const CryptographicProofHud = dynamic(
+  () => import("@/components/opening/CryptographicProofHud"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[250px] w-[250px] rounded-full border border-white/10 bg-[#121216]/60 sm:h-[310px] sm:w-[310px]" />
+    ),
+  }
+);
+
+const CINEMA_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const SCENE_DURATION_MS = 5000;
+
+type SceneIndex = 0 | 1 | 2 | 3;
 
 interface OpeningCinemaProps {
   onComplete: () => void;
 }
 
-type SceneIndex = 0 | 1 | 2 | 3;
-
-const SCENE_META: readonly {
-  code: string;
-  title: string;
-  shortLabel: string;
-  ctaLabel: string;
-}[] = [
-  {
-    code: "01/04",
-    title: "The Blind Spot",
-    shortLabel: "Blind Spot",
-    ctaLabel: "Activate Global Network",
-  },
-  {
-    code: "02/04",
-    title: "The Global Network",
-    shortLabel: "3D Network",
-    ctaLabel: "Inspect Evidence Chain",
-  },
-  {
-    code: "03/04",
-    title: "Evidence Chain-of-Custody",
-    shortLabel: "4-Lock Custody",
-    ctaLabel: "Proceed to Launch Gate",
-  },
-  {
-    code: "04/04",
-    title: "Global Trust Layer Ready",
-    shortLabel: "Enter Platform",
-    ctaLabel: "Enter Clarifield",
-  },
+const REGION_CHIPS: readonly { label: string; target: GlobeQuickFocus }[] = [
+  { label: "Andes", target: "cusco-peru" },
+  { label: "Mekong", target: "mekong-vietnam" },
+  { label: "Rift Valley", target: "rift-valley-kenya" },
 ];
-
-const BLIND_SPOT_DIAGNOSTICS = [
-  {
-    id: "budget-drain",
-    stat: "40%",
-    label: "Field Budget Lost to Intermediaries & Travel",
-    detail:
-      "International airfare, per-diems, and multi-tier local subcontracting absorb ~40% of research grants before enumerators capture a single observation.",
-    telemetry: "AVG OVERHEAD: 38.4% – 44.0% OF GRANT PRINCIPAL",
-  },
-  {
-    id: "semantic-drift",
-    stat: "3.1x",
-    label: "Indigenous & Local Dialect Semantic Loss",
-    detail:
-      "Ad-hoc translation flattens domain-critical terms in Quechua, Kalenjin, Assamese, and Southern Vietnamese into generic survey checkboxes.",
-    telemetry: "UNAUDITED ORAL TRANSLATION DRIFT IN 61% OF SURVEYS",
-  },
-  {
-    id: "custody-gap",
-    stat: "0%",
-    label: "Cryptographic Chain-of-Custody in Legacy CSVs",
-    detail:
-      "Disconnected spreadsheets detach answers from spoken audio, EXIF coordinates, and revocable FPIC respondent consent.",
-    telemetry: "LEGACY BACK-CHECK WINDOW: 4–8 WEEKS POST-COLLECTION",
-  },
-] as const;
 
 export function OpeningCinema({ onComplete }: OpeningCinemaProps) {
   const [scene, setScene] = useState<SceneIndex>(0);
-  const [brollAttribution, setBrollAttribution] = useState<string>(
-    "Synchronizing Aerial & Topographic Telemetry..."
-  );
-  const [activeDiagnostic, setActiveDiagnostic] = useState<number>(0);
+  const [sceneProgress, setSceneProgress] = useState<number>(0);
 
-  // Scene 2 interactive state
-  const [focusedRegionId, setFocusedRegionId] = useState<RegionId | "all">(
-    "all"
-  );
-  const [activeArcCount, setActiveArcCount] = useState<number>(2);
-  const [liveSampleCounter, setLiveSampleCounter] = useState<number>(
-    GLOBAL_NETWORK_METRICS.verifiedSamplesTotal
-  );
+  // Video URLs (immediately default to bundled /videos/scene-*.mp4, optionally upgraded via /api/media/broll)
+  const [scene1Url, setScene1Url] = useState<string>("/videos/scene-1.mp4");
+  const [scene3Url, setScene3Url] = useState<string>("/videos/scene-3.mp4");
 
-  // Scene 3 interactive state (4 sequential locks + sample switcher)
-  const [selectedSampleId, setSelectedSampleId] =
-    useState<string>("EVD-PE-8841");
-  const [activeLockStep, setActiveLockStep] = useState<0 | 1 | 2 | 3>(0);
+  // Scene 2 interactive Three.js Earth focus
+  const [globeFocus, setGlobeFocus] = useState<GlobeQuickFocus>("global");
 
-  const advanceScene = useCallback(() => {
+  // Scene 3 pure Motion Graphics HUD phase (0..3)
+  const [hudPhase, setHudPhase] = useState<0 | 1 | 2 | 3>(0);
+  const [manualVerifyCycle, setManualVerifyCycle] = useState<number>(0);
+
+  // Reset timeline start timestamp whenever scene or user interaction resets timer
+  const timerResetCounterRef = useRef<number>(0);
+  const [timerEpoch, setTimerEpoch] = useState<number>(0);
+
+  // Hard-lock body scroll so mobile never scrolls or bounces during 100dvh cinema
+  useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
+  // Optional Pexels upgrade check while bundled local MP4 plays immediately
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/media/broll", { signal: controller.signal })
+      .then((res) => (res.ok ? (res.json() as Promise<BrollApiPayload>) : null))
+      .then((data) => {
+        if (data && data.source === "pexels") {
+          setScene1Url(data.scene1VideoUrl);
+          setScene3Url(data.scene3VideoUrl);
+        }
+      })
+      .catch(() => {
+        // Bundled /videos/scene-1.mp4 and /videos/scene-3.mp4 remain active
+      });
+    return () => controller.abort();
+  }, []);
+
+  const bumpSceneTimer = useCallback(() => {
+    timerResetCounterRef.current += 1;
+    setTimerEpoch(timerResetCounterRef.current);
+  }, []);
+
+  const goNext = useCallback(() => {
+    setSceneProgress(0);
     if (scene < 3) {
       setScene((prev) => (prev + 1) as SceneIndex);
     } else {
@@ -146,839 +114,440 @@ export function OpeningCinema({ onComplete }: OpeningCinemaProps) {
     }
   }, [scene, onComplete]);
 
-  const previousScene = useCallback(() => {
+  const goPrev = useCallback(() => {
+    setSceneProgress(0);
     if (scene > 0) {
       setScene((prev) => (prev - 1) as SceneIndex);
+    } else {
+      bumpSceneTimer();
     }
-  }, [scene]);
+  }, [scene, bumpSceneTimer]);
 
-  // Keyboard navigation: Space / ArrowRight advances, ArrowLeft steps back, Escape skips
+  // Auto-running 5s Film Story Timeline per scene
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const tagName = target?.tagName;
-      if (tagName === "INPUT" || tagName === "TEXTAREA") return;
+    let rafId = 0;
+    const startTime = performance.now();
 
-      if (event.code === "Space" || event.code === "ArrowRight") {
-        // Avoid double-triggering if focused on a button when pressing Space
-        if (event.code === "Space" && tagName === "BUTTON") return;
-        event.preventDefault();
-        advanceScene();
-      } else if (event.code === "ArrowLeft") {
-        event.preventDefault();
-        previousScene();
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const ratio = Math.min(1, elapsed / SCENE_DURATION_MS);
+      setSceneProgress(ratio);
+
+      // Drive Scene 03 HUD phases automatically if not manually triggered
+      if (scene === 2 && manualVerifyCycle === 0) {
+        if (ratio < 0.24) setHudPhase(0);
+        else if (ratio < 0.5) setHudPhase(1);
+        else if (ratio < 0.74) setHudPhase(2);
+        else setHudPhase(3);
       }
+
+      if (ratio >= 1) {
+        if (scene < 3) {
+          setScene((prev) => (prev + 1) as SceneIndex);
+        } else {
+          onComplete();
+        }
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [advanceScene, previousScene]);
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [scene, timerEpoch, manualVerifyCycle, onComplete]);
 
-  // Progressive arc illumination & live sample pulse during Scene 2
+  // Manual "Trigger Verification" rapid sequence in Scene 03
   useEffect(() => {
-    if (scene !== 1) return;
+    if (scene !== 2 || manualVerifyCycle === 0) return;
 
-    const arcTimer = window.setInterval(() => {
-      setActiveArcCount((prev) => (prev < 10 ? prev + 1 : 10));
-    }, 340);
-
-    const counterTimer = window.setInterval(() => {
-      setLiveSampleCounter((prev) => (prev < 2274 ? prev + 1 : prev));
-    }, 1350);
+    const t1 = window.setTimeout(() => setHudPhase(1), 380);
+    const t2 = window.setTimeout(() => setHudPhase(2), 820);
+    const t3 = window.setTimeout(() => setHudPhase(3), 1450);
 
     return () => {
-      window.clearInterval(arcTimer);
-      window.clearInterval(counterTimer);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
     };
-  }, [scene]);
+  }, [scene, manualVerifyCycle]);
 
-  const certifiedSamples = useMemo(
-    () => SEED_EVIDENCE_SAMPLES.filter((s) => s.stage === "CERTIFIED"),
-    []
-  );
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "ArrowRight" || e.code === "Space") {
+        if ((e.target as HTMLElement | null)?.tagName === "BUTTON" && e.code === "Space") {
+          return;
+        }
+        e.preventDefault();
+        goNext();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        goPrev();
+      } else if (e.code === "Escape") {
+        onComplete();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goNext, goPrev, onComplete]);
 
-  const activeSample = useMemo(
-    () =>
-      certifiedSamples.find((s) => s.id === selectedSampleId) ??
-      certifiedSamples[0],
-    [certifiedSamples, selectedSampleId]
-  );
-
-  const activeEscrow = useMemo(
-    () =>
-      SEED_ESCROW_TRANSACTIONS.find(
-        (tx) => tx.id === activeSample.escrowTransactionId
-      ) ?? SEED_ESCROW_TRANSACTIONS[0],
-    [activeSample]
-  );
-
-  const activeSampleRegion = useMemo(
-    () =>
-      FIELD_REGIONS.find((r) => r.id === activeSample.regionId) ??
-      FIELD_REGIONS[0],
-    [activeSample]
-  );
-
-  const focusedRegionDetail = useMemo(
-    () =>
-      focusedRegionId === "all"
-        ? null
-        : FIELD_REGIONS.find((r) => r.id === focusedRegionId) ?? null,
-    [focusedRegionId]
-  );
-
-  const lockSteps = useMemo(
-    () => [
-      {
-        index: 0 as const,
-        code: "LOCK 01",
-        title: "Field Audio + GPS + FPIC Lock",
-        badge: "CAPTURED AT SOURCE",
-        icon: AudioLines,
-        summary: `Native ${activeSample.audio.language} (${activeSample.audio.dialect}) recording locked with ±${activeSample.gps.accuracyMeters}m GNSS fix and spoken FPIC witness token.`,
-        metrics: [
-          {
-            label: "GNSS FIX",
-            value: `${activeSample.gps.lat.toFixed(4)}, ${activeSample.gps.lng.toFixed(4)} (±${activeSample.gps.accuracyMeters}m)`,
-          },
-          {
-            label: "AUDIO STREAM",
-            value: `${activeSample.audio.durationSeconds}s · ${activeSample.audio.sampleRateHz / 1000}kHz · ${activeSample.audio.language}`,
-          },
-          {
-            label: "FPIC CONSENT",
-            value: `${activeSample.fpicConsent.method} · ${activeSample.fpicConsent.witnessToken}`,
-          },
-        ],
-      },
-      {
-        index: 1 as const,
-        code: "LOCK 02",
-        title: "AI Pre-Audit Risk Triage",
-        badge: `${activeSample.riskTriage.riskLevel.toUpperCase()} RISK (${activeSample.riskTriage.riskScore}/100)`,
-        icon: Cpu,
-        summary: activeSample.riskTriage.aiPreAuditSummary,
-        metrics: [
-          {
-            label: "SEMANTIC MATCH",
-            value: `${activeSample.riskTriage.semanticConsistencyPercent}% Audio-to-Answer Alignment`,
-          },
-          {
-            label: "ANTI-COLLUSION",
-            value: `${activeSample.riskTriage.antiCollusion.status} · ${activeSample.riskTriage.antiCollusion.gpsVelocityKmh} km/h transit`,
-          },
-          {
-            label: "HONEYPOT TRAP",
-            value: `${activeSample.riskTriage.honeypot.status} (${activeSample.riskTriage.honeypot.controlCode})`,
-          },
-        ],
-      },
-      {
-        index: 2 as const,
-        code: "LOCK 03",
-        title: "Independent Remote Verifier",
-        badge: "BLIND REGIONAL QA",
-        icon: UserCheck,
-        summary: `Anonymized packet audited remotely by ${activeSample.verifierHandle ?? "Accredited Specialist"} for indigenous terminology and visual instrument fidelity.`,
-        metrics: [
-          {
-            label: "AUDITOR",
-            value: activeSample.verifierHandle ?? "VER-REGIONAL-QA",
-          },
-          {
-            label: "DIALECT GLOSS",
-            value:
-              activeSample.answers[0]?.dialectTerm ??
-              "Verified native terminology",
-          },
-          {
-            label: "PII EXPOSURE",
-            value: "0% (Zero-PII Anonymized Envelope)",
-          },
-        ],
-      },
-      {
-        index: 3 as const,
-        code: "LOCK 04",
-        title: "CERTIFIED SHA-256 + Instant Escrow Release",
-        badge: "SETTLED ON LEDGER",
-        icon: Wallet,
-        summary: `Immutable SHA-256 digest sealed across all 6 artifacts; FX-locked payout disbursed directly in ${activeEscrow.localCurrency}.`,
-        metrics: [
-          {
-            label: "SHA-256 DIGEST",
-            value: `${activeSample.sha256Hash.slice(0, 18)}...${activeSample.sha256Hash.slice(-10)}`,
-          },
-          {
-            label: "COLLECTOR NET",
-            value: `${activeEscrow.netCollectorPayoutLocal.toLocaleString("en-US")} ${activeEscrow.localCurrency} ($${activeEscrow.netCollectorPayoutUsd.toFixed(2)} USD)`,
-          },
-          {
-            label: "SETTLEMENT",
-            value: `${activeEscrow.status} · Ledger ${activeEscrow.ledgerHash}`,
-          },
-        ],
-      },
-    ],
-    [activeSample, activeEscrow]
-  );
-
-  const currentSceneMeta = SCENE_META[scene];
+  const handleTriggerVerification = () => {
+    setHudPhase(0);
+    bumpSceneTimer();
+    setManualVerifyCycle((c) => c + 1);
+  };
 
   return (
     <section
-      aria-label="Clarifield Interactive Opening Cinema"
-      className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#09090B] text-zinc-50 selection:bg-emerald-500/30 selection:text-emerald-100"
+      aria-label="Clarifield Film Trailer Intro"
+      className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col justify-between overflow-hidden bg-[#09090B] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-zinc-50 select-none"
     >
-      {/* Scene 1 Ambient B-Roll + Procedural Topography Layer */}
-      {scene === 0 ? (
-        <BlindSpotBrollStage onSourceResolved={setBrollAttribution} />
-      ) : (
-        <div
-          className="pointer-events-none absolute inset-0"
-          aria-hidden="true"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.08) 0%, rgba(9, 9, 11, 0.94) 58%, #09090B 100%)",
-          }}
-        />
-      )}
+      {/* Dynamic Background Layer per Scene */}
+      <AnimatePresence mode="sync">
+        {scene === 0 && (
+          <motion.div
+            key="bg-scene-1"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.65, ease: CINEMA_EASE }}
+            className="absolute inset-0"
+          >
+            <CinematicVideoBackdrop
+              videoSrc={scene1Url}
+              posterSrc="/videos/scene-1-poster.jpg"
+            />
+          </motion.div>
+        )}
 
-      {/* Top Cinema Control Bar */}
-      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 pt-5 sm:px-8 sm:pt-6">
-        <motion.div
-          layoutId="clarifield-brand-mark"
-          transition={{ duration: 0.8, ease: MORPH_EASE }}
-          className="inline-flex items-center gap-2.5"
+        {scene === 1 && (
+          <motion.div
+            key="bg-scene-2"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.65, ease: CINEMA_EASE }}
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 52%, rgba(16,185,129,0.12) 0%, rgba(9,9,11,0.92) 62%, #09090B 100%)",
+            }}
+          />
+        )}
+
+        {scene === 2 && (
+          <motion.div
+            key="bg-scene-3"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.65, ease: CINEMA_EASE }}
+            className="absolute inset-0"
+          >
+            <CinematicVideoBackdrop
+              videoSrc={scene3Url}
+              posterSrc="/videos/scene-3-poster.jpg"
+              dimmed
+            />
+          </motion.div>
+        )}
+
+        {scene === 3 && (
+          <motion.div
+            key="bg-scene-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.65, ease: CINEMA_EASE }}
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 50%, rgba(250,249,246,0.14) 0%, rgba(16,185,129,0.14) 28%, #09090B 76%)",
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Left / Right Story Tap Zones (Mobile & Desktop) */}
+      <button
+        type="button"
+        aria-label="Previous scene"
+        onClick={goPrev}
+        className="absolute inset-y-20 left-0 z-10 w-[20%] cursor-pointer bg-transparent focus:outline-none"
+      />
+      <button
+        type="button"
+        aria-label="Next scene"
+        onClick={goNext}
+        className="absolute inset-y-20 right-0 z-10 w-[20%] cursor-pointer bg-transparent focus:outline-none"
+      />
+
+      {/* TOP BAR: 4-Segment Film Story Timeline + Brand + Skip Intro */}
+      <header className="relative z-30 mx-auto w-full max-w-6xl px-4 sm:px-8">
+        {/* 4-Segment Auto-Advancing Story Progress Bar */}
+        <div
+          className="grid grid-cols-4 gap-1.5 sm:gap-2"
+          role="tablist"
+          aria-label="Story timeline"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/40 bg-[#121216] text-emerald-400">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-base font-semibold tracking-tight text-zinc-50">
+          {[0, 1, 2, 3].map((idx) => {
+            const fillPercent =
+              idx < scene ? 100 : idx === scene ? sceneProgress * 100 : 0;
+            return (
+              <button
+                key={idx}
+                type="button"
+                role="tab"
+                aria-selected={idx === scene}
+                aria-label={`Scene ${idx + 1} of 4`}
+                onClick={() => {
+                  setSceneProgress(0);
+                  setScene(idx as SceneIndex);
+                }}
+                className="group py-1.5 focus:outline-none cursor-pointer"
+              >
+                <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/20">
+                  <div
+                    className="h-full rounded-full bg-emerald-400 transition-[width] duration-75"
+                    style={{ width: `${fillPercent}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Brand Mark + Scene Counter + Skip Intro */}
+        <div className="mt-2.5 flex items-center justify-between">
+          <motion.div
+            layoutId="clarifield-brand-mark"
+            transition={{ duration: 0.85, ease: CINEMA_EASE }}
+            className="inline-flex items-center gap-2"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/40 bg-[#121216]/90 text-emerald-400">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-sm font-semibold tracking-tight text-zinc-100 sm:text-base">
               Clarifield
             </span>
-            <span className="font-mono text-[10px] tracking-wider text-zinc-400">
-              GROUND-TRUTH PROTOCOL
+          </motion.div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[11px] tabular-nums text-zinc-400">
+              0{scene + 1}/04
             </span>
+            <button
+              type="button"
+              onClick={onComplete}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-[#121216]/80 px-3.5 py-1.5 text-xs font-medium text-zinc-100 backdrop-blur-md transition-colors hover:border-emerald-400/60 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+            >
+              <span>Skip Intro</span>
+              <SkipForward
+                className="h-3.5 w-3.5 text-emerald-400"
+                aria-hidden="true"
+              />
+            </button>
           </div>
-        </motion.div>
-
-        <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-2 rounded-md border border-white/10 bg-[#121216]/90 px-2.5 py-1 font-mono text-[11px] text-zinc-300 md:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            SCENE {currentSceneMeta.code} · {currentSceneMeta.title.toUpperCase()}
-          </span>
-
-          <button
-            type="button"
-            onClick={onComplete}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-white/15 bg-[#121216]/90 px-4 py-2 text-xs font-medium text-zinc-100 transition-colors hover:border-emerald-400/50 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-          >
-            <span>Skip Intro</span>
-            <SkipForward className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          </button>
         </div>
       </header>
 
-      {/* Main Interactive 4-Scene Stage */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-6 sm:px-8 sm:py-10">
+      {/* CENTER STAGE: Strictly Locked Inside Viewport, <= 15 Words Per Scene */}
+      <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-5 sm:px-8">
         <AnimatePresence mode="wait">
-          {/* SCENE 01: THE BLIND SPOT */}
+          {/* SCENE 01/04 — THE BLIND SPOT (Full-Bleed B-Roll + 4-Corner GPS Viewfinder) */}
           {scene === 0 && (
             <motion.div
-              key="scene-01-blind-spot"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.48, ease: MORPH_EASE }}
-              className="grid w-full gap-8 lg:grid-cols-12 lg:items-center"
+              key="trailer-scene-01"
+              initial={{ opacity: 0, scale: 1.08 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.6, ease: CINEMA_EASE }}
+              className="relative flex h-full w-full flex-col items-center justify-center text-center"
             >
-              <div className="space-y-6 lg:col-span-7">
-                <div className="inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
-                  <span>ACT 01/04 · THE FIELD RESEARCH BLIND SPOT</span>
-                </div>
+              {/* Minimalist 4-Corner GPS Viewfinder Frame */}
+              <div
+                className="pointer-events-none absolute inset-2 sm:inset-6"
+                aria-hidden="true"
+              >
+                <div className="absolute left-0 top-0 h-5 w-5 border-l border-t border-emerald-400/60" />
+                <div className="absolute right-0 top-0 h-5 w-5 border-r border-t border-emerald-400/60" />
+                <div className="absolute bottom-0 left-0 h-5 w-5 border-b border-l border-emerald-400/60" />
+                <div className="absolute bottom-0 right-0 h-5 w-5 border-b border-r border-emerald-400/60" />
 
-                <h1 className="text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-zinc-50 sm:text-5xl lg:text-[54px]">
-                  40% of global field research spend evaporates before truth
-                  reaches the desk.
-                </h1>
-
-                <p className="max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-                  Fly-in logistics, multi-layered local intermediaries, and
-                  unverified translation chains drain research capital—while
-                  erasing critical local nuance in Cusco, the Mekong Delta, the
-                  Rift Valley, Assam, and Oaxaca.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={advanceScene}
-                    className="inline-flex min-h-[46px] items-center gap-2.5 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-all hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-                  >
-                    <span>{currentSceneMeta.ctaLabel}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={advanceScene}
-                    className="inline-flex min-h-[46px] items-center gap-2 rounded-lg border border-white/10 bg-[#121216]/85 px-4 py-2.5 font-mono text-xs text-zinc-300 transition-colors hover:border-white/25 hover:text-zinc-100 cursor-pointer"
-                  >
-                    <span>Click or press [Space] to advance</span>
-                  </button>
-                </div>
-
-                <p className="font-mono text-[11px] text-zinc-500">
-                  FEED // {brollAttribution}
-                </p>
+                <span className="absolute left-3 top-2 font-mono text-[10px] tracking-wider text-emerald-300/80">
+                  13.5319°S · 71.9675°W
+                </span>
+                <span className="absolute bottom-2 right-3 font-mono text-[10px] tracking-wider text-zinc-400/80">
+                  GNSS · RAWTERRAIN
+                </span>
               </div>
 
-              {/* Interactive Diagnostic Lenses */}
-              <div className="space-y-3 lg:col-span-5">
-                <div className="flex items-center justify-between font-mono text-[11px] text-zinc-400">
-                  <span>STRUCTURAL FAILURE DIAGNOSTICS</span>
-                  <span>SELECT TO INSPECT</span>
-                </div>
+              <div className="max-w-3xl space-y-4 px-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-[#09090B]/75 px-3.5 py-1 font-mono text-[11px] font-medium tracking-wider text-emerald-300 backdrop-blur-md">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  40% FIELD BUDGET LOST IN TRANSIT
+                </span>
 
-                {BLIND_SPOT_DIAGNOSTICS.map((item, idx) => {
-                  const isSelected = activeDiagnostic === idx;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveDiagnostic(idx)}
-                      className={`w-full rounded-xl border p-4 text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? "border-emerald-500/50 bg-[#121216]/95"
-                          : "border-white/10 bg-[#121216]/65 hover:border-white/20"
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="font-mono text-2xl font-semibold tabular-nums text-emerald-400">
-                          {item.stat}
-                        </span>
-                        <span className="font-mono text-[10px] text-zinc-400">
-                          {item.telemetry}
-                        </span>
-                      </div>
-                      <h2 className="mt-1.5 text-sm font-semibold text-zinc-100">
-                        {item.label}
-                      </h2>
-                      {isSelected ? (
-                        <p className="mt-2 text-xs leading-relaxed text-zinc-300">
-                          {item.detail}
-                        </p>
-                      ) : null}
-                    </button>
-                  );
-                })}
+                <h1 className="text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-6xl lg:text-[64px]">
+                  Ground truth lives beyond the road.
+                </h1>
               </div>
             </motion.div>
           )}
 
-          {/* SCENE 02: THE GLOBAL NETWORK (COBE 3D GLOBE) */}
+          {/* SCENE 02/04 — THE GLOBAL SIGNAL (Three.js 3D Earth + 3 Quick Region Chips) */}
           {scene === 1 && (
             <motion.div
-              key="scene-02-global-network"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.48, ease: MORPH_EASE }}
-              className="grid w-full gap-8 lg:grid-cols-12 lg:items-center"
+              key="trailer-scene-02"
+              initial={{
+                opacity: 0,
+                scale: 0.9,
+                clipPath: "circle(22% at 50% 50%)",
+              }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                clipPath: "circle(130% at 50% 50%)",
+              }}
+              exit={{ opacity: 0, scale: 1.07 }}
+              transition={{ duration: 0.68, ease: CINEMA_EASE }}
+              className="relative flex h-full w-full flex-col items-center justify-between py-1"
             >
-              <div className="space-y-5 lg:col-span-6">
-                <div className="inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
-                  <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>ACT 02/04 · THE GLOBAL GROUND-TRUTH NETWORK</span>
-                </div>
+              <h2 className="z-20 text-center text-2xl font-semibold leading-tight tracking-[-0.03em] text-white sm:text-5xl">
+                Verified directly from the source.
+              </h2>
 
-                <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.03em] text-zinc-50 sm:text-4xl lg:text-5xl">
-                  Direct telemetry corridors from remote parcels to global
-                  research hubs.
-                </h2>
-
-                <p className="text-sm leading-relaxed text-zinc-300 sm:text-base">
-                  Accredited local collectors capture native-dialect evidence
-                  across 5 frontier regions, streaming SHA-256 sealed packets
-                  directly to institutions in Geneva, London, New York, and
-                  Singapore.
-                </p>
-
-                {/* Live-Count Telemetry Grid */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      FIELD CORRIDORS
-                    </div>
-                    <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-400">
-                      0{GLOBAL_NETWORK_METRICS.activeRegions}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-zinc-400">
-                      PE · VN · KE · IN · MX
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      RESEARCH HUBS
-                    </div>
-                    <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-zinc-100">
-                      0{RESEARCH_HUBS.length}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-zinc-400">
-                      GVA · LON · NYC · SIN
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      CERTIFIED SAMPLES
-                    </div>
-                    <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-400">
-                      {liveSampleCounter.toLocaleString("en-US")}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-zinc-400">
-                      Live telemetry count
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      CHAIN INTEGRITY
-                    </div>
-                    <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-zinc-100">
-                      {GLOBAL_NETWORK_METRICS.chainIntegrityPercent}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-zinc-400">
-                      SHA-256 + FPIC bound
-                    </div>
-                  </div>
-                </div>
-
-                {/* Interactive Corridor Focus Selector */}
-                <div className="space-y-2">
-                  <div className="font-mono text-[11px] text-zinc-400">
-                    ROTATE GLOBE OR FOCUS A FIELD CORRIDOR:
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setFocusedRegionId("all")}
-                      className={`min-h-[36px] rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
-                        focusedRegionId === "all"
-                          ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
-                          : "border-white/10 bg-[#121216] text-zinc-300 hover:border-white/25"
-                      }`}
-                    >
-                      All 5 Corridors
-                    </button>
-                    {FIELD_REGIONS.map((region) => (
-                      <button
-                        key={region.id}
-                        type="button"
-                        onClick={() => setFocusedRegionId(region.id)}
-                        className={`min-h-[36px] rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
-                          focusedRegionId === region.id
-                            ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
-                            : "border-white/10 bg-[#121216] text-zinc-300 hover:border-white/25"
-                        }`}
-                      >
-                        {region.name} · {region.countryCode}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {focusedRegionDetail ? (
-                  <div className="rounded-xl border border-emerald-500/30 bg-[#121216] p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-zinc-100">
-                        {focusedRegionDetail.name} ({focusedRegionDetail.country})
-                      </span>
-                      <span className="font-mono text-xs text-emerald-400">
-                        {focusedRegionDetail.activeCollectors} Collectors ·{" "}
-                        {focusedRegionDetail.verifiedSamples} Samples ·{" "}
-                        {focusedRegionDetail.localCurrency}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-zinc-400">
-                      {focusedRegionDetail.terrainSummary} · Languages:{" "}
-                      {focusedRegionDetail.languages.join(", ")}
-                    </p>
-                  </div>
-                ) : null}
-
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={advanceScene}
-                    className="inline-flex min-h-[46px] items-center gap-2.5 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-all hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-                  >
-                    <span>{currentSceneMeta.ctaLabel}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
-              {/* 3D Interactive Cobe Globe */}
-              <div className="flex flex-col items-center justify-center lg:col-span-6">
-                <GlobalNetworkGlobe
-                  focusedRegionId={focusedRegionId}
-                  activeArcCount={activeArcCount}
+              {/* Full-bleed Interactive Three.js 3D Earth */}
+              <div className="relative my-auto h-[46dvh] w-full max-w-[620px] sm:h-[54dvh]">
+                <ThreeGlobalEarth
+                  focusTarget={globeFocus}
+                  onUserInteract={bumpSceneTimer}
                 />
-                <div className="mt-2 flex items-center gap-4 font-mono text-[11px] text-zinc-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                    Field Collection Corridors (5)
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-slate-200" />
-                    Global Research Hubs (4)
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* SCENE 03: EVIDENCE CHAIN-OF-CUSTODY (4 INTERACTIVE LOCKS) */}
-          {scene === 2 && (
-            <motion.div
-              key="scene-03-evidence-chain"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.48, ease: MORPH_EASE }}
-              className="w-full space-y-6"
-            >
-              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                <div className="space-y-3">
-                  <div className="inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>ACT 03/04 · CRYPTOGRAPHIC EVIDENCE CHAIN-OF-CUSTODY</span>
-                  </div>
-                  <h2 className="text-2xl font-semibold tracking-[-0.03em] text-zinc-50 sm:text-4xl">
-                    Four sequential locks before a single dollar leaves escrow.
-                  </h2>
-                </div>
-
-                {/* Sample Selector across Regions */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] text-zinc-400">
-                    LIVE PACKET:
-                  </span>
-                  {certifiedSamples.map((sample) => {
-                    const reg = FIELD_REGIONS.find(
-                      (r) => r.id === sample.regionId
-                    );
-                    const selected = sample.id === activeSample.id;
-                    return (
-                      <button
-                        key={sample.id}
-                        type="button"
-                        onClick={() => setSelectedSampleId(sample.id)}
-                        className={`min-h-[36px] rounded-lg border px-3 py-1 font-mono text-xs transition-colors cursor-pointer ${
-                          selected
-                            ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
-                            : "border-white/10 bg-[#121216] text-zinc-300 hover:border-white/25"
-                        }`}
-                      >
-                        {sample.id} ({reg?.countryCode})
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
 
-              {/* 4-Lock Interactive Pipeline */}
-              <div className="grid gap-3 md:grid-cols-4">
-                {lockSteps.map((step) => {
-                  const Icon = step.icon;
-                  const isActive = activeLockStep === step.index;
-                  const isCompleted = step.index <= activeLockStep;
+              {/* 3 Quick-Select Corridor Chips */}
+              <div className="z-20 flex flex-wrap items-center justify-center gap-2">
+                {REGION_CHIPS.map((chip) => {
+                  const active = globeFocus === chip.target;
                   return (
                     <button
-                      key={step.code}
+                      key={chip.target}
                       type="button"
-                      onClick={() => setActiveLockStep(step.index)}
-                      className={`group relative flex flex-col justify-between rounded-xl border p-4 text-left transition-all cursor-pointer ${
-                        isActive
-                          ? "border-emerald-400 bg-[#121216] ring-1 ring-emerald-400/40"
-                          : "border-white/10 bg-[#121216]/70 hover:border-white/25"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        bumpSceneTimer();
+                        setGlobeFocus((prev) =>
+                          prev === chip.target ? "global" : chip.target
+                        );
+                      }}
+                      className={`min-h-[38px] rounded-full border px-4 py-1.5 font-mono text-xs font-medium transition-all cursor-pointer ${
+                        active
+                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.28)]"
+                          : "border-white/15 bg-[#121216]/85 text-zinc-200 hover:border-emerald-400/50"
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] text-emerald-400">
-                            {step.code}
-                          </span>
-                          <span
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border ${
-                              isCompleted
-                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                                : "border-white/10 bg-white/5 text-zinc-400"
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        </div>
-                        <h3 className="mt-3 text-sm font-semibold leading-snug text-zinc-100">
-                          {step.title}
-                        </h3>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-2.5 font-mono text-[10px] text-zinc-400">
-                        <span>{step.badge}</span>
-                        <span className="text-emerald-400">
-                          {isActive ? "INSPECTING" : "VIEW"}
-                        </span>
-                      </div>
+                      {chip.label}
                     </button>
                   );
                 })}
               </div>
-
-              {/* Deep Packet Inspector Panel for Selected Lock */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${activeSample.id}-lock-${activeLockStep}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.25 }}
-                  className="grid gap-6 rounded-xl border border-white/10 bg-[#121216] p-5 lg:grid-cols-12"
-                >
-                  <div className="space-y-4 lg:col-span-7">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
-                        {lockSteps[activeLockStep].code} VERIFIED
-                      </span>
-                      <span className="text-zinc-400">
-                        {activeSampleRegion.name}, {activeSampleRegion.country}
-                      </span>
-                      <span className="text-zinc-500">·</span>
-                      <span className="text-zinc-300">
-                        {activeSample.collectorHandle}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg font-semibold text-zinc-100">
-                      {lockSteps[activeLockStep].title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-zinc-300">
-                      {lockSteps[activeLockStep].summary}
-                    </p>
-
-                    {/* Acoustic Waveform + Spoken Snippet Preview */}
-                    <div className="rounded-lg border border-white/10 bg-[#09090B] p-3.5">
-                      <div className="flex items-center justify-between font-mono text-[11px] text-zinc-400">
-                        <span>
-                          NATIVE UTTERANCE · {activeSample.audio.language.toUpperCase()}
-                        </span>
-                        <span className="text-emerald-400">
-                          MATCH {(activeSample.audio.semanticMatchScore * 100).toFixed(0)}%
-                        </span>
-                      </div>
-                      <div
-                        className="mt-2.5 flex h-8 items-end gap-1.5"
-                        aria-hidden="true"
-                      >
-                        {activeSample.audio.waveformPeaks.map((peak, i) => (
-                          <div
-                            key={`${activeSample.id}-bar-${i}`}
-                            className="flex-1 rounded-xs bg-emerald-500/75"
-                            style={{ height: `${Math.max(18, peak * 100)}%` }}
-                          />
-                        ))}
-                      </div>
-                      <p className="mt-2.5 font-mono text-xs text-zinc-300">
-                        &ldquo;{activeSample.audio.transcriptSnippet}&rdquo;
-                      </p>
-                      <p className="mt-1 text-xs text-zinc-400">
-                        Gloss: {activeSample.audio.englishGloss}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col justify-between gap-4 lg:col-span-5">
-                    <div className="space-y-2.5">
-                      {lockSteps[activeLockStep].metrics.map((metric) => (
-                        <div
-                          key={metric.label}
-                          className="rounded-lg border border-white/10 bg-[#09090B] px-3.5 py-2.5"
-                        >
-                          <div className="font-mono text-[10px] text-zinc-400">
-                            {metric.label}
-                          </div>
-                          <div className="mt-0.5 font-mono text-xs font-medium text-zinc-100">
-                            {metric.value}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveLockStep(
-                            ((activeLockStep + 1) % 4) as 0 | 1 | 2 | 3
-                          )
-                        }
-                        className="min-h-[42px] rounded-lg border border-white/15 px-3.5 py-2 font-mono text-xs text-zinc-200 transition-colors hover:border-emerald-400/50 cursor-pointer"
-                      >
-                        Cycle Next Lock ({activeLockStep + 1}/4)
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={advanceScene}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-all hover:bg-emerald-400 active:scale-[0.98] cursor-pointer"
-                      >
-                        <span>{currentSceneMeta.ctaLabel}</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
             </motion.div>
           )}
 
-          {/* SCENE 04: THEME MORPHING LAUNCH GATE */}
+          {/* SCENE 03/04 — CRYPTOGRAPHIC PROOF (Pure Motion Graphics HUD) */}
+          {scene === 2 && (
+            <motion.div
+              key="trailer-scene-03"
+              initial={{ opacity: 0, scale: 1.06 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.58, ease: CINEMA_EASE }}
+              className="flex h-full w-full flex-col items-center justify-between py-2 text-center"
+            >
+              <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-white sm:text-5xl">
+                Every voice sealed with proof.
+              </h2>
+
+              <div className="my-auto flex items-center justify-center">
+                <CryptographicProofHud phase={hudPhase} />
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleTriggerVerification();
+                }}
+                className="z-30 inline-flex min-h-[42px] items-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-5 py-2 font-mono text-xs font-semibold text-emerald-200 backdrop-blur-md transition-all hover:bg-emerald-500/25 active:scale-[0.97] cursor-pointer"
+              >
+                <Zap className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <span>Trigger Verification</span>
+              </button>
+            </motion.div>
+          )}
+
+          {/* SCENE 04/04 — APERTURE CURTAIN FINALE INTO CLARIFIELD */}
           {scene === 3 && (
             <motion.div
-              key="scene-04-launch-gate"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.5, ease: MORPH_EASE }}
-              className="mx-auto w-full max-w-4xl"
+              key="trailer-scene-04"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.04 }}
+              transition={{ duration: 0.6, ease: CINEMA_EASE }}
+              className="relative flex h-full w-full flex-col items-center justify-center text-center"
             >
+              {/* Luminous Horizon Aperture Beam */}
               <motion.div
-                layoutId="clarifield-hero-frame"
-                transition={{ duration: 0.8, ease: MORPH_EASE }}
-                className="rounded-2xl border border-white/15 bg-[#121216] p-6 sm:p-10"
-              >
-                <motion.div
-                  layoutId="global-trust-telemetry-card"
-                  transition={{ duration: 0.8, ease: MORPH_EASE }}
-                  className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 font-mono text-xs text-emerald-300"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    5 REGIONS · 4 RESEARCH HUBS · SHA-256 + FPIC VERIFIED
-                  </span>
-                </motion.div>
+                initial={{ scaleX: 0.2, opacity: 0.4 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                transition={{ duration: 0.85, ease: CINEMA_EASE }}
+                className="pointer-events-none absolute h-[1px] w-full max-w-2xl bg-gradient-to-r from-transparent via-emerald-400 to-transparent"
+                aria-hidden="true"
+              />
 
-                <h2 className="mt-5 text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-zinc-50 sm:text-5xl">
-                  The Global Trust Layer for Ground-Truth Field Data.
+              <div className="relative z-20 space-y-6">
+                <h2 className="text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-6xl">
+                  Global truth, ready now.
                 </h2>
 
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-300">
-                  Step inside the Clean Ivory research workspace—uniting
-                  Research Organizations, local Field Collectors, and remote
-                  Data Verifiers on a single cryptographic chain of custody.
-                </p>
-
-                <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                  {ROLE_LIST.map((roleItem) => (
-                    <div
-                      key={roleItem.role}
-                      className="rounded-xl border border-white/10 bg-[#09090B]/90 p-4"
-                    >
-                      <div className="flex items-center justify-between font-mono text-[10px] text-emerald-400">
-                        <span>{roleItem.badgeLabel}</span>
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </div>
-                      <div className="mt-2 text-sm font-semibold text-zinc-100">
-                        {roleItem.title}
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                        {roleItem.tagline}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <button
-                    type="button"
-                    onClick={onComplete}
-                    className="inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl bg-emerald-500 px-7 py-3 text-base font-semibold text-slate-950 transition-all hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-                  >
-                    <span>Enter Clarifield</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-
-                  <div className="flex items-center gap-2 font-mono text-xs text-zinc-400">
-                    <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                    <span>Theme Morphing Ready · Obsidian #09090B → Ivory #FAF9F6</span>
-                  </div>
-                </div>
-              </motion.div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onComplete();
+                  }}
+                  className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-emerald-500 px-7 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_36px_rgba(16,185,129,0.4)] transition-all hover:bg-emerald-400 active:scale-[0.98] cursor-pointer sm:text-base"
+                >
+                  <span>Enter Clarifield</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Persistent Bottom Progress Bar (01/04 -> 04/04) */}
-      <footer className="relative z-20 border-t border-white/10 bg-[#09090B]/90 backdrop-blur-xs">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-semibold tabular-nums text-emerald-400">
-              {currentSceneMeta.code}
-            </span>
-            <span className="text-xs font-medium text-zinc-200">
-              {currentSceneMeta.title}
-            </span>
-          </div>
+      {/* Minimal Bottom Cue Bar (Zero Clutter) */}
+      <footer className="relative z-30 mx-auto flex w-full max-w-6xl items-center justify-between px-4 sm:px-8">
+        <span className="font-mono text-[10px] tracking-wider text-zinc-500">
+          TAP EDGES TO NAVIGATE
+        </span>
 
-          <div
-            className="grid flex-1 grid-cols-4 gap-2 sm:max-w-md"
-            role="tablist"
-            aria-label="Opening Cinema Scenes"
+        {scene < 3 ? (
+          <button
+            type="button"
+            onClick={goNext}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-emerald-400/50 hover:text-white cursor-pointer"
           >
-            {SCENE_META.map((item, idx) => {
-              const active = idx === scene;
-              const passed = idx < scene;
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setScene(idx as SceneIndex)}
-                  className="group flex flex-col gap-1.5 py-1 text-left focus-visible:outline-none cursor-pointer"
-                >
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        active
-                          ? "w-full bg-emerald-400"
-                          : passed
-                            ? "w-full bg-emerald-500/50"
-                            : "w-0 bg-transparent group-hover:w-1/3 group-hover:bg-white/25"
-                      }`}
-                    />
-                  </div>
-                  <span
-                    className={`font-mono text-[10px] ${
-                      active ? "text-zinc-100" : "text-zinc-500 group-hover:text-zinc-300"
-                    }`}
-                  >
-                    {item.code.slice(0, 2)} · {item.shortLabel}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="hidden font-mono text-[11px] text-zinc-500 lg:block">
-            [SPACE / →] NEXT · [←] PREV
-          </div>
-        </div>
+            <span>Next</span>
+            <ArrowRight className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+          </button>
+        ) : (
+          <span className="font-mono text-[10px] tracking-wider text-emerald-400">
+            OPENING WORKSPACE...
+          </span>
+        )}
       </footer>
     </section>
   );

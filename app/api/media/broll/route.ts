@@ -1,25 +1,19 @@
 import { connection } from "next/server";
 
 export interface BrollApiPayload {
-  source: "pexels" | "curated-open-archive";
-  primaryVideoUrl: string;
-  backupVideoUrls: string[];
+  source: "pexels" | "local-bundled-hd";
+  scene1VideoUrl: string;
+  scene3VideoUrl: string;
   attribution: string;
-  corridorTag: string;
 }
 
 interface PexelsVideoFile {
-  id: number;
-  quality: string;
   file_type: string;
   width: number | null;
-  height: number | null;
   link: string;
 }
 
 interface PexelsVideoItem {
-  id: number;
-  url: string;
   user?: {
     name?: string;
   };
@@ -30,14 +24,7 @@ interface PexelsVideoSearchResponse {
   videos?: PexelsVideoItem[];
 }
 
-const CURATED_OPEN_CLIPS: readonly string[] = [
-  "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Aerial_view_of_agricultural_fields.webm/Aerial_view_of_agricultural_fields.webm.720p.vp9.webm",
-  "https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-green-mountains-and-valleys-41575-large.mp4",
-  "https://assets.mixkit.co/videos/preview/mixkit-flying-over-a-green-valley-and-mountains-41576-large.mp4",
-];
-
 export async function GET() {
-  // Opt into per-request dynamic execution cleanly under Next.js 16 Cache Components
   await connection();
 
   const pexelsApiKey = process.env.PEXELS_API_KEY?.trim();
@@ -51,57 +38,49 @@ export async function GET() {
       );
       searchUrl.searchParams.set("orientation", "landscape");
       searchUrl.searchParams.set("size", "medium");
-      searchUrl.searchParams.set("per_page", "5");
+      searchUrl.searchParams.set("per_page", "4");
 
       const response = await fetch(searchUrl.toString(), {
-        headers: {
-          Authorization: pexelsApiKey,
-        },
+        headers: { Authorization: pexelsApiKey },
         cache: "no-store",
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(3500),
       });
 
       if (response.ok) {
         const data = (await response.json()) as PexelsVideoSearchResponse;
-        const videos = data.videos ?? [];
+        const clips = (data.videos ?? [])
+          .map((item) => {
+            const best = (item.video_files ?? [])
+              .filter(
+                (f) =>
+                  f.file_type === "video/mp4" &&
+                  Boolean(f.link) &&
+                  (f.width ?? 1280) >= 960 &&
+                  (f.width ?? 1280) <= 1920
+              )
+              .sort((a, b) => (a.width ?? 1280) - (b.width ?? 1280))[0];
+            return best?.link ?? null;
+          })
+          .filter((url): url is string => Boolean(url));
 
-        for (const item of videos) {
-          const mp4Candidate = (item.video_files ?? [])
-            .filter(
-              (file) =>
-                file.file_type === "video/mp4" &&
-                Boolean(file.link) &&
-                (file.width ?? 1280) >= 960 &&
-                (file.width ?? 1280) <= 1920
-            )
-            .sort((a, b) => (b.width ?? 1280) - (a.width ?? 1280))[0];
-
-          if (mp4Candidate?.link) {
-            const payload: BrollApiPayload = {
-              source: "pexels",
-              primaryVideoUrl: mp4Candidate.link,
-              backupVideoUrls: [...CURATED_OPEN_CLIPS],
-              attribution: item.user?.name
-                ? `Pexels Field Footage · ${item.user.name}`
-                : "Pexels Verified Aerial Archive",
-              corridorTag: "LIVE SATELLITE & AERIAL B-ROLL FEED",
-            };
-            return Response.json(payload);
-          }
+        if (clips.length >= 1) {
+          return Response.json({
+            source: "pexels",
+            scene1VideoUrl: clips[0],
+            scene3VideoUrl: clips[1] ?? "/videos/scene-3.mp4",
+            attribution: "Pexels Aerial Field Feed + Bundled Fallback",
+          } satisfies BrollApiPayload);
         }
       }
     } catch {
-      // Gracefully fall through to curated open archive + procedural canvas
+      // Fall through to bundled zero-latency local MP4 assets
     }
   }
 
-  const fallbackPayload: BrollApiPayload = {
-    source: "curated-open-archive",
-    primaryVideoUrl: CURATED_OPEN_CLIPS[0],
-    backupVideoUrls: CURATED_OPEN_CLIPS.slice(1),
-    attribution: "Clarifield Open Earth Archive + Procedural Telemetry Engine",
-    corridorTag: "HYBRID ARCHIVE + PROCEDURAL TOPOGRAPHY",
-  };
-
-  return Response.json(fallbackPayload);
+  return Response.json({
+    source: "local-bundled-hd",
+    scene1VideoUrl: "/videos/scene-1.mp4",
+    scene3VideoUrl: "/videos/scene-3.mp4",
+    attribution: "Bundled CC0 Field Footage (720p H.264 Faststart)",
+  } satisfies BrollApiPayload);
 }
