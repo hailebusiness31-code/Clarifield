@@ -57,16 +57,14 @@ export function LandingHero() {
             The Global Trust Layer for Ground-Truth Field Data.
           </h1>
 
-          <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-            Direct cryptographic provenance and instant local-currency escrow
-            connecting research sponsors, regional collectors, and remote
-            verifiers.
+          <p className="max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
+            SHA-256 field provenance and instant local-currency escrow.
           </p>
 
           {/* 3 Sleek Role Workspace Launchers */}
           <div className="space-y-2.5 pt-1">
             <div className="font-mono text-[11px] font-medium text-slate-500">
-              ENTER BY ROLE
+              SELECT ROLE
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">

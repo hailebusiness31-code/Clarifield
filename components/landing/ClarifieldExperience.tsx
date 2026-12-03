@@ -9,8 +9,8 @@ import { VisualBentoSection } from "@/components/landing/VisualBentoSection";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { useWorkspaceLenis } from "@/lib/use-workspace-lenis";
 
-const INTRO_STORAGE_KEY = "clarifield_intro_seen_v2";
-const APERTURE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const INTRO_STORAGE_KEY = "clarifield_intro_seen_v3";
+const MORPH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const introListeners = new Set<() => void>();
 
@@ -46,7 +46,15 @@ function writeIntroSeen(seen: boolean): void {
   introListeners.forEach((listener) => listener());
 }
 
-export function ClarifieldExperience() {
+interface ClarifieldExperienceProps {
+  hasSfVideo?: boolean;
+  hasMekongVideo?: boolean;
+}
+
+export function ClarifieldExperience({
+  hasSfVideo = false,
+  hasMekongVideo = false,
+}: ClarifieldExperienceProps) {
   const introSeen = useSyncExternalStore(
     subscribeIntroSeen,
     getClientIntroSeen,
@@ -67,16 +75,16 @@ export function ClarifieldExperience() {
   }, []);
 
   return (
-    <LayoutGroup id="clarifield-aperture-morph">
+    <LayoutGroup id="clarifield-one-take-morph">
       <div className="relative min-h-screen w-full bg-[#FAF9F6] text-slate-900">
-        {/* Clean Ivory Landing Page (Revealed smoothly via Curtain/Aperture Shutter) */}
+        {/* Clean Ivory Landing Page pre-mounted directly underneath for zero-flicker bloom reveal */}
         <motion.div
           initial={false}
           animate={{
-            opacity: introSeen ? 1 : 0.35,
-            scale: introSeen ? 1 : 0.985,
+            opacity: introSeen ? 1 : 0.96,
+            scale: introSeen ? 1 : 0.995,
           }}
-          transition={{ duration: 0.85, ease: APERTURE_EASE }}
+          transition={{ duration: 0.8, ease: MORPH_EASE }}
           className="flex min-h-screen flex-col"
         >
           <LandingNavbar
@@ -90,30 +98,22 @@ export function ClarifieldExperience() {
           <LandingFooter onReplayIntro={handleReplayIntro} />
         </motion.div>
 
-        {/* Obsidian 100dvh Film Trailer with 0.85s Aperture / Curtain Reveal */}
+        {/* Continuous 18s One-Take Cinema with Whiteout Bloom Transition */}
         <AnimatePresence initial={false}>
           {!introSeen ? (
             <motion.div
-              key="obsidian-curtain-stage"
-              initial={{
-                clipPath: "inset(50% 0% 50% 0%)",
-                opacity: 0.9,
-              }}
-              animate={{
-                clipPath: "inset(0% 0% 0% 0%)",
-                opacity: 1,
-              }}
-              exit={{
-                clipPath: "inset(50% 0% 50% 0%)",
-                opacity: 0.96,
-              }}
-              transition={{
-                duration: 0.85,
-                ease: APERTURE_EASE,
-              }}
+              key="one-take-cinema-stage"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.8, ease: MORPH_EASE }}
               className="fixed inset-0 z-50"
             >
-              <OpeningCinema onComplete={handleEnterClarifield} />
+              <OpeningCinema
+                onComplete={handleEnterClarifield}
+                hasSfVideo={hasSfVideo}
+                hasMekongVideo={hasMekongVideo}
+              />
             </motion.div>
           ) : null}
         </AnimatePresence>
