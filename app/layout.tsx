@@ -1,18 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import {
+  Be_Vietnam_Pro,
+  JetBrains_Mono,
+  Newsreader,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
+import { ClarifieldProvider } from "@/lib/clarifield-context";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const beVietnamPro = Be_Vietnam_Pro({
+  variable: "--font-be-vietnam-pro",
+  subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -26,17 +47,17 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Clarifield — The Global Trust Layer for Ground-Truth Field Data",
   description:
-    "Cryptographic provenance, risk-adaptive verification, and multi-currency escrow connecting global research organizations, field collectors, and data verifiers.",
+    "Cryptographic provenance, risk-adaptive verification, and instant multi-currency escrow connecting research organizations, field collectors, and data verifiers. ED4C Silver Award winner.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${beVietnamPro.variable} ${newsreader.variable} ${jetbrainsMono.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full bg-[#FAF9F6] font-sans text-slate-900 antialiased selection:bg-emerald-500/20 selection:text-emerald-900">
-        {children}
+      <body className="min-h-full bg-[#FAF9F6] font-sans text-[#0C261C] antialiased selection:bg-[#D4F257] selection:text-[#0C261C]">
+        <ClarifieldProvider>{children}</ClarifieldProvider>
       </body>
     </html>
   );

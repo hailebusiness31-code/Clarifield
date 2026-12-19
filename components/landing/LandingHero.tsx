@@ -1,119 +1,175 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { ArrowRight, Building2, Compass, ShieldAlert } from "lucide-react";
-import { ROLE_LIST } from "@/lib/clarifield-seed";
-import type { ClarifieldRole } from "@/lib/clarifield-types";
-import { LiveEvidenceVisualizer } from "@/components/landing/LiveEvidenceVisualizer";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowDown, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { useClarifield } from "@/lib/clarifield-context";
+import {
+  Highlight,
+  KineticActionButton,
+  SNAPPY_EASE,
+  TextReveal,
+} from "@/components/ui/interactive-primitives";
+import { FieldPaperCollage } from "@/components/landing/FieldPaperCollage";
 
-const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-const ROLE_ICONS: Record<ClarifieldRole, typeof Building2> = {
-  organization: Building2,
-  collector: Compass,
-  verifier: ShieldAlert,
-};
+const PERSPECTIVES = [
+  {
+    id: "mission",
+    label: "Why we built it",
+    artifactId: "award",
+    line: "40% of global field research budgets vanish into travel and middlemen.",
+    highlight: "40% of global field research budgets",
+    tail: " We turn local voices directly into cryptographic proof.",
+  },
+  {
+    id: "collector",
+    label: "For field collectors",
+    artifactId: "capture",
+    line: "No translator warping your words. Record in Quechua, Vietnamese, or Kalenjin.",
+    highlight: "No translator warping your words.",
+    tail: " Seal FPIC consent and get paid locally.",
+  },
+  {
+    id: "escrow",
+    label: "Instant escrow",
+    artifactId: "escrow",
+    line: "Verified packets trigger locked payouts straight to the field in under 4.5 minutes.",
+    highlight: "under 4.5 minutes.",
+    tail: " 84% of every dollar reaches the people on the ground.",
+  },
+] as const;
 
 export function LandingHero() {
-  const router = useRouter();
-  const [navigatingRole, setNavigatingRole] = useState<ClarifieldRole | null>(
-    null
-  );
+  const [idx, setIdx] = useState(0);
+  const { openAuthModal } = useClarifield();
+  const active = PERSPECTIVES[idx];
 
-  const handleRoleNavigate = (
-    role: ClarifieldRole,
-    href: `/workspace/${ClarifieldRole}`
-  ) => {
-    setNavigatingRole(role);
-    window.setTimeout(() => {
-      router.push(href);
-    }, 180);
+  const handleArtifactFocus = (artifactId: string) => {
+    const found = PERSPECTIVES.findIndex((p) => p.artifactId === artifactId);
+    if (found >= 0) setIdx(found);
   };
+
+  const parts = active.line.split(active.highlight);
 
   return (
     <section
-      id="roles"
-      className="mx-auto w-full max-w-7xl px-4 pb-12 pt-6 sm:px-8 sm:pb-20 sm:pt-12"
+      id="story-prologue"
+      className="paper-grain relative overflow-hidden bg-[#FAF9F6] text-[#0C261C]"
     >
-      <motion.div
-        animate={
-          navigatingRole
-            ? { opacity: 0.72, scale: 0.99, y: -4 }
-            : { opacity: 1, scale: 1, y: 0 }
-        }
-        transition={{ duration: 0.22, ease: EASE_OUT }}
-        className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10"
-      >
-        {/* Left: Crisp Editorial Headline + 3 Compact Role Buttons */}
-        <div className="space-y-6 lg:col-span-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 font-mono text-[11px] font-medium text-emerald-800">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            5 CORRIDORS · SHA-256 + FPIC VERIFIED
-          </div>
-
-          <h1 className="text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-[52px]">
-            The Global Trust Layer for Ground-Truth Field Data.
-          </h1>
-
-          <p className="max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
-            SHA-256 field provenance and instant local-currency escrow.
-          </p>
-
-          {/* 3 Sleek Role Workspace Launchers */}
-          <div className="space-y-2.5 pt-1">
-            <div className="font-mono text-[11px] font-medium text-slate-500">
-              SELECT ROLE
-            </div>
-
-            <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-              {ROLE_LIST.map((item) => {
-                const Icon = ROLE_ICONS[item.role];
-                const isEntering = navigatingRole === item.role;
-
-                return (
-                  <motion.button
-                    key={item.role}
-                    type="button"
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleRoleNavigate(item.role, item.href)}
-                    className={`group flex min-h-[56px] flex-col justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                      isEntering
-                        ? "border-emerald-600 bg-emerald-50/70"
-                        : "border-slate-200 bg-white hover:border-emerald-500/70 hover:shadow-xs"
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-900 transition-colors group-hover:bg-emerald-100 group-hover:text-emerald-800">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-600"
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    <div className="mt-2.5">
-                      <div className="text-xs font-semibold text-slate-900 sm:text-sm">
-                        {item.title}
-                      </div>
-                      <div className="mt-0.5 font-mono text-[10px] text-slate-500">
-                        {item.primaryMetricValue}
-                      </div>
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
+      <div className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-20">
+        {/* Top Metadata Hairline */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0C261C]/15 pb-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0C261C]/75">
+          <span>PE · VN · KE · IN · MX</span>
+          <span className="inline-flex items-center gap-1.5 text-emerald-800">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            ED4C 2026 Silver Award
+          </span>
         </div>
 
-        {/* Right: Interactive Live Evidence Visualizer */}
-        <div className="lg:col-span-6">
-          <LiveEvidenceVisualizer />
+        <div className="mt-10 grid items-center gap-12 lg:grid-cols-[1.06fr_0.94fr]">
+          {/* Left: Inspiring Origin Story */}
+          <div>
+            <p className="font-editorial text-2xl italic text-[#D9482B] sm:text-3xl">
+              Truth lives beyond the paved road.
+            </p>
+
+            <h1 className="font-display mt-3 text-4xl font-extrabold leading-[1.03] tracking-tight sm:text-6xl xl:text-[72px]">
+              <TextReveal>Every local voice.</TextReveal>
+              <span className="font-editorial mt-1 block font-normal italic text-[#0C261C]">
+                <TextReveal delay={0.1}>Proven at the source.</TextReveal>
+              </span>
+            </h1>
+
+            {/* Staging the Focus + Text State Swap perspective chips */}
+            <div className="mt-7">
+              <div className="flex flex-wrap gap-2">
+                {PERSPECTIVES.map((item, i) => {
+                  const isActive = i === idx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setIdx(i)}
+                      className={`min-h-[42px] rounded-full border px-4 text-xs font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? "border-[#0C261C] bg-[#0C261C] text-[#D4F257] shadow-sm"
+                          : "border-[#0C261C]/18 bg-white/85 text-[#0C261C] hover:border-[#0C261C]"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={active.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: SNAPPY_EASE }}
+                  className="mt-4 max-w-xl text-[16px] leading-[1.68] text-[#0C261C]/90"
+                >
+                  {parts.length === 2 ? (
+                    <>
+                      {parts[0]}
+                      <Highlight tone="citron">{active.highlight}</Highlight>
+                      {parts[1]}
+                    </>
+                  ) : (
+                    active.line
+                  )}
+                  {active.tail}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+
+            {/* Hick's Law: strictly 2 high-impact Fitts's Law CTAs */}
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <KineticActionButton
+                onClick={() => {
+                  document
+                    .getElementById("story-quest")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+                icon={<ArrowDown className="h-4 w-4" aria-hidden="true" />}
+                className="min-h-[54px] bg-[#D4F257] px-7 text-sm font-extrabold text-[#0C261C] shadow-[4px_5px_0px_#0C261C]"
+              >
+                Start Interactive Story
+              </KineticActionButton>
+
+              <button
+                type="button"
+                onClick={() => openAuthModal("organization")}
+                className="inline-flex min-h-[54px] items-center gap-2 rounded-full border-2 border-[#0C261C] bg-transparent px-6 text-sm font-bold text-[#0C261C] transition-colors hover:bg-[#0C261C] hover:text-[#FAF7F0] cursor-pointer"
+              >
+                <span>Sign In &amp; Try Workspace</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Right: Paper-Wrapping Collage #1 */}
+          <FieldPaperCollage
+            activeArtifactId={active.artifactId}
+            onFocusArtifact={handleArtifactFocus}
+          />
         </div>
-      </motion.div>
+      </div>
+
+      {/* High-Contrast Citron Signal Band (Le Duc Hai signature chapter divider) */}
+      <div className="border-y border-[#0C261C]/15 bg-[#D4F257] py-4 text-[#0C261C]">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-center gap-x-7 gap-y-1.5 px-4 text-center font-display text-xs font-extrabold uppercase tracking-[0.15em] sm:text-sm">
+          <span>Unlock 01 · Protocol &amp; Escrow</span>
+          <span className="font-editorial text-lg italic">*</span>
+          <span>Unlock 02 · SHA-256 Capture</span>
+          <span className="font-editorial text-lg italic">*</span>
+          <span>Unlock 03 · Forensic AI Triage</span>
+          <span className="font-editorial text-lg italic">*</span>
+          <span>Unlock 04 · Instant Settlement</span>
+        </div>
+      </div>
     </section>
   );
 }

@@ -277,3 +277,52 @@ export interface GlobalUseCaseItem {
   deliverables: string[];
   impactStat: string;
 }
+
+export type StoryChapterIndex = 1 | 2 | 3 | 4;
+
+export type ToastTone = "emerald" | "citron" | "amber" | "rose" | "cyan";
+
+export interface ToastMessage {
+  id: string;
+  title: string;
+  description?: string;
+  tone: ToastTone;
+}
+
+export interface DemoUserSession {
+  id: string;
+  name: string;
+  email: string;
+  role: ClarifieldRole;
+  organization: string;
+  handle: string;
+  avatarInitials: string;
+  mode: "persona" | "custom";
+  signedInAt: string;
+}
+
+export interface CreateCampaignInput {
+  title: string;
+  regionId: RegionId;
+  category: UseCaseCategory;
+  targetSamples: number;
+  unitPayoutUsd: number;
+  minAudioSeconds: number;
+  gpsGeofenceRadiusMeters: number;
+  fpicMethod: FpicMethod;
+  honeypotRatePercent: number;
+  summary: string;
+}
+
+export interface SubmitFieldPacketInput {
+  projectId: string;
+  questionPrompt: string;
+  answerText: string;
+  dialectTerm?: string;
+  audioTranscript: string;
+  englishGloss: string;
+  audioDurationSeconds: number;
+  photoLabel: string;
+  fpicMethod: FpicMethod;
+  simulateSpoof: boolean;
+}

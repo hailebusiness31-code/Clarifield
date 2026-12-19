@@ -496,7 +496,7 @@ export default function OneTakeEarthEngine({ timeRef }: OneTakeEarthEngineProps)
       // ---- 6-BEAT CONTINUOUS CAMERA & EARTH CHOREOGRAPHY ----
       let targetZ = orbitalZ;
       let targetFov = 42;
-      let rotSpeedFactor = 0.06;
+      const rotSpeedFactor = 0.06;
 
       if (t < 2.5) {
         // Beat 1: The Dark Planet rotating quietly in deep space

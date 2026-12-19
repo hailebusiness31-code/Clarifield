@@ -5,7 +5,8 @@ import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { OpeningCinema } from "@/components/opening/OpeningCinema";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingHero } from "@/components/landing/LandingHero";
-import { VisualBentoSection } from "@/components/landing/VisualBentoSection";
+import { StorytellingFeatureQuest } from "@/components/landing/StorytellingFeatureQuest";
+import { SystemArchitectureSection } from "@/components/landing/SystemArchitectureSection";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { useWorkspaceLenis } from "@/lib/use-workspace-lenis";
 
@@ -23,7 +24,7 @@ function subscribeIntroSeen(listener: () => void): () => void {
 
 function getClientIntroSeen(): boolean {
   try {
-    return window.sessionStorage.getItem(INTRO_STORAGE_KEY) === "true";
+    return window.sessionStorage.getItem(INTRO_STORAGE_KEY) === "1";
   } catch {
     return false;
   }
@@ -36,12 +37,12 @@ function getServerIntroSeen(): boolean {
 function writeIntroSeen(seen: boolean): void {
   try {
     if (seen) {
-      window.sessionStorage.setItem(INTRO_STORAGE_KEY, "true");
+      window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
     } else {
       window.sessionStorage.removeItem(INTRO_STORAGE_KEY);
     }
   } catch {
-    // Ignore storage privacy restrictions
+    // Session storage unavailable
   }
   introListeners.forEach((listener) => listener());
 }
@@ -61,23 +62,22 @@ export function ClarifieldExperience({
     getServerIntroSeen
   );
 
-  // Enable Lenis smooth scroll strictly when Opening Cinema is closed
+  // Lenis smooth scroll strictly active when the Ivory storytelling experience is visible
   useWorkspaceLenis(introSeen);
 
   const handleEnterClarifield = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
     writeIntroSeen(true);
   }, []);
 
   const handleReplayIntro = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
     writeIntroSeen(false);
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, []);
 
   return (
     <LayoutGroup id="clarifield-one-take-morph">
-      <div className="relative min-h-screen w-full bg-[#FAF9F6] text-slate-900">
-        {/* Clean Ivory Landing Page pre-mounted directly underneath for zero-flicker bloom reveal */}
+      <div className="relative min-h-screen w-full bg-[#FAF9F6] text-[#0C261C]">
+        {/* Pre-mounted Storytelling Experience for seamless 0.8s bloom reveal */}
         <motion.div
           initial={false}
           animate={{
@@ -93,12 +93,13 @@ export function ClarifieldExperience({
           />
           <main className="flex-1">
             <LandingHero />
-            <VisualBentoSection />
+            <StorytellingFeatureQuest />
+            <SystemArchitectureSection />
           </main>
           <LandingFooter onReplayIntro={handleReplayIntro} />
         </motion.div>
 
-        {/* Continuous 18s One-Take Cinema with Whiteout Bloom Transition */}
+        {/* Continuous 18s One-Take 3D Earth Cinema */}
         <AnimatePresence initial={false}>
           {!introSeen ? (
             <motion.div

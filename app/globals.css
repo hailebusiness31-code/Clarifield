@@ -4,23 +4,178 @@
   --surface-obsidian: #09090b;
   --surface-obsidian-elevated: #121216;
   --surface-ivory: #faf9f6;
+  --surface-paper: #faf7f0;
+  --surface-linen: #f3ede1;
+  --surface-parchment: #f8ece0;
+  --surface-mint: #eff6f0;
+  --surface-sage: #e7f0e8;
   --surface-elevated: #ffffff;
-  --ink-primary: #0f172a;
+  --ink-primary: #0c261c;
+  --ink-slate: #0f172a;
   --ink-muted: #475569;
   --border-hairline: #e2e8f0;
   --brand-emerald: #10b981;
   --brand-emerald-dark: #059669;
+  --accent-citron: #d4f257;
+  --accent-pine: #0d241b;
+  --accent-midnight: #0e1a2b;
+  --accent-cyan: #5ce1e6;
+  --accent-terracotta: #d9482b;
+  --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo-reveal: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
   --color-obsidian: var(--surface-obsidian);
   --color-ivory: var(--surface-ivory);
   --color-emerald-brand: var(--brand-emerald);
-  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-citron: var(--accent-citron);
+  --color-pine: var(--ink-primary);
+  --font-display: var(--font-plus-jakarta-sans), var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans), var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
 body {
   overflow-x: clip;
+  scroll-padding-top: 88px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile dot-paper grain texture for Ivory & Warm Paper chapters */
+.paper-grain {
+  background-image: radial-gradient(rgba(12, 38, 28, 0.055) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+/* Precision engineering blueprint grid for Forensic / Architecture chapters */
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(92, 225, 230, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(92, 225, 230, 0.075) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Subtle emerald/ivory ledger divider */
+.ledger-row {
+  border-bottom: 1px solid rgba(12, 38, 28, 0.12);
+}
+
+/* Animated navigation underline */
+.nav-link-line {
+  position: relative;
+}
+.nav-link-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s var(--ease-out-snappy);
+}
+.nav-link-line:hover::after,
+.nav-link-line[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Organic foil shimmer sweep for awards & verified badges */
+@keyframes organic-shimmer-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  44%,
+  100% {
+    transform: translateX(250%) skewX(-18deg);
+  }
+}
+
+@layer components {
+  .organic-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .organic-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 48%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.38) 46%,
+      rgba(212, 242, 87, 0.28) 62%,
+      transparent 100%
+    );
+    animation: organic-shimmer-sweep 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    pointer-events: none;
+  }
+}
+
+/* Slow continuous seal rotation with hover/click pause support */
+@keyframes seal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.seal-spin {
+  animation: seal-spin 26s linear infinite;
+}
+.seal-spin:hover,
+.seal-spin[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+/* Receipt perforation edge for paper-wrapped escrow vouchers */
+.receipt-perforation {
+  background-image: radial-gradient(circle at 8px 0, transparent 5px, #fffdf8 5.5px);
+  background-size: 16px 10px;
+}
+
+/* Focus visibility */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .organic-shimmer::after,
+  .seal-spin {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
