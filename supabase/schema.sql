@@ -86,6 +86,9 @@ create policy "Public read escrow_transactions"
 create policy "Insert projects"
   on public.projects for insert with check (true);
 
+create policy "Update projects"
+  on public.projects for update using (true) with check (true);
+
 create policy "Insert evidence_samples"
   on public.evidence_samples for insert with check (true);
 

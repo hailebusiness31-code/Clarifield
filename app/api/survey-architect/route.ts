@@ -18,6 +18,9 @@ const requestSchema = z.object({
       "mekong-vietnam",
       "son-la-vietnam",
       "dak-lak-vietnam",
+      "kalimantan-indonesia",
+      "mindanao-philippines",
+      "chiang-mai-thailand",
       "cusco-peru",
       "rift-valley-kenya",
       "assam-india",
@@ -87,9 +90,30 @@ function buildSmartFallbackBlueprint(
 ): SurveyBlueprint {
   const lower = prompt.toLowerCase();
 
-  let regionId: RegionId = preferredRegionId ?? "nam-tra-my-vietnam";
+  let regionId: RegionId = preferredRegionId ?? "mekong-vietnam";
   if (!preferredRegionId) {
     if (
+      lower.includes("indonesia") ||
+      lower.includes("kalimantan") ||
+      lower.includes("peat") ||
+      lower.includes("java")
+    ) {
+      regionId = "kalimantan-indonesia";
+    } else if (
+      lower.includes("philippines") ||
+      lower.includes("mindanao") ||
+      lower.includes("cacao") ||
+      lower.includes("cebuano") ||
+      lower.includes("visayas")
+    ) {
+      regionId = "mindanao-philippines";
+    } else if (
+      lower.includes("thailand") ||
+      lower.includes("chiang mai") ||
+      lower.includes("karen")
+    ) {
+      regionId = "chiang-mai-thailand";
+    } else if (
       lower.includes("mekong") ||
       lower.includes("salinity") ||
       lower.includes("mangrove") ||

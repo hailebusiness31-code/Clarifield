@@ -73,9 +73,9 @@ export function WorkspaceAuthGate({
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] text-[#FAF7F0]/60">Vietnam Scouts</dt>
+            <dt className="text-[11px] text-[#FAF7F0]/60">SEA &amp; Global Scouts</dt>
             <dd className="font-display mt-0.5 text-2xl font-extrabold text-[#FAF7F0]">
-              {NETWORK_TRACTION_STATS.vietnamScouts}
+              {NETWORK_TRACTION_STATS.vietnamScouts}+
             </dd>
           </div>
           <div>

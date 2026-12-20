@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowLeft,
   Bot,
   Database,
@@ -90,6 +91,7 @@ export function WorkspaceRolePreview({
     currentUser,
     isHydrated,
     supabaseStatus,
+    supabaseError,
     samples,
     openAgentDrawer,
     setSearchOpen,
@@ -116,13 +118,25 @@ export function WorkspaceRolePreview({
       ? "Supabase Live"
       : supabaseStatus === "connecting"
         ? "Syncing…"
-        : "Local Vault";
+        : supabaseStatus === "error"
+          ? "Supabase Error"
+          : "Local Vault";
   const dbDotClass =
     supabaseStatus === "synced"
       ? "bg-emerald-500"
       : supabaseStatus === "connecting"
         ? "bg-amber-400 animate-pulse"
-        : "bg-slate-400";
+        : supabaseStatus === "error"
+          ? "bg-rose-500"
+          : "bg-slate-400";
+  const dbTooltip =
+    supabaseStatus === "error" && supabaseError
+      ? supabaseError
+      : supabaseStatus === "synced"
+        ? "Bidirectional Supabase REST sync active (apikey header)"
+        : supabaseStatus === "connecting"
+          ? "Checking Supabase Postgres connection..."
+          : "Running on browser persistent vault (set NEXT_PUBLIC_SUPABASE_URL & KEY to enable live sync)";
 
   return (
     <div className="min-h-screen w-full">
@@ -143,13 +157,32 @@ export function WorkspaceRolePreview({
               <ClarifieldLogo variant={theme.logoVariant} size="md" />
             </Link>
 
-            <span
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold lg:inline-flex ${theme.buttonBorder}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${dbDotClass}`} />
-              <Database className="h-3 w-3 opacity-70" aria-hidden="true" />
-              {dbLabel}
-            </span>
+            <div className="group relative hidden lg:inline-flex">
+              <button
+                type="button"
+                title={dbTooltip}
+                aria-label={`${dbLabel}: ${dbTooltip}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold ${
+                  supabaseStatus === "error"
+                    ? "border-rose-400/60 bg-rose-500/12 text-rose-700"
+                    : theme.buttonBorder
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${dbDotClass}`} />
+                {supabaseStatus === "error" ? (
+                  <AlertCircle className="h-3 w-3 text-rose-500" aria-hidden="true" />
+                ) : (
+                  <Database className="h-3 w-3 opacity-70" aria-hidden="true" />
+                )}
+                {dbLabel}
+              </button>
+              <div
+                role="tooltip"
+                className="pointer-events-none invisible absolute top-full left-0 z-50 mt-2 w-72 rounded-xl border border-[#0C261C]/15 bg-[#0C1720] p-3 font-mono text-[10px] leading-relaxed text-[#EAF2F7] opacity-0 shadow-xl transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+              >
+                {dbTooltip}
+              </div>
+            </div>
           </div>
 
           {/* Seamless Role Switcher */}

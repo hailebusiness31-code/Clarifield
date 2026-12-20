@@ -5,6 +5,9 @@ export type RegionId =
   | "mekong-vietnam"
   | "son-la-vietnam"
   | "dak-lak-vietnam"
+  | "kalimantan-indonesia"
+  | "mindanao-philippines"
+  | "chiang-mai-thailand"
   | "cusco-peru"
   | "rift-valley-kenya"
   | "assam-india"
@@ -17,11 +20,13 @@ export type CurrencyCode =
   | "EUR"
   | "PEN"
   | "VND"
+  | "IDR"
+  | "PHP"
+  | "THB"
   | "KES"
   | "INR"
   | "MXN"
   | "COP"
-  | "IDR"
   | "GHS";
 
 export type RiskLevel = "Low" | "Medium" | "High";
@@ -207,6 +212,8 @@ export interface AudioEvidenceMetadata {
   semanticMatchScore: number;
   waveformPeaks: number[];
   audioDataUrl?: string;
+  audioSha256?: string;
+  byteLength?: number;
   source?: "LIVE_MIC" | "AUDIO_FILE";
 }
 
@@ -405,6 +412,8 @@ export interface SubmitFieldPacketInput {
     sampleRateHz: number;
     waveformPeaks: number[];
     audioDataUrl?: string;
+    audioSha256?: string;
+    byteLength?: number;
     source: "LIVE_MIC" | "AUDIO_FILE";
   };
   photoMeta: {
@@ -458,6 +467,7 @@ export interface SurveyBlueprint {
 export interface WalletWithdrawalReceipt {
   id: string;
   amountVnd: number;
+  currency?: CurrencyCode;
   destination: string;
   createdAt: string;
   referenceHash: string;

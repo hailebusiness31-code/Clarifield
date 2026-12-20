@@ -17,6 +17,7 @@ import type {
   ClarifieldRole,
   ClarifieldUserAccount,
   CreateCampaignInput,
+  CurrencyCode,
   EscrowTransaction,
   EvidenceSample,
   GeofenceStatus,
@@ -36,6 +37,7 @@ import {
   syncEscrowToSupabase,
   syncProjectToSupabase,
   syncSampleToSupabase,
+  type SyncWriteResult,
 } from "@/lib/supabase-rest";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { CommandSpotlight } from "@/components/ui/command-spotlight";
@@ -53,8 +55,66 @@ const SESSION_STORAGE_KEY = "clarifield_session_v5";
 const OFFLINE_QUEUE_KEY = "clarifield_offline_queue_v5";
 const TRUST_SCORE_KEY = "clarifield_trust_profile_v5";
 const WALLET_KEY = "clarifield_wallet_v5";
+const SUPABASE_INIT_ONCE_KEY = "clarifield_supabase_init_once_v6";
 
-export type SupabaseStatus = "local" | "connecting" | "synced";
+export type SupabaseStatus = "local" | "connecting" | "synced" | "error";
+
+/**
+ * Strips ephemeral blob: and large Base64 data:audio/ URLs before persisting
+ * to localStorage so real voice recordings never trigger QuotaExceededError.
+ * Audio SHA-256 hash, byteLength, duration, waveformPeaks & transcript remain intact.
+ */
+function sanitizeSamplesForStorage(
+  items: EvidenceSample[],
+  stripImages = false
+): EvidenceSample[] {
+  return items.map((s) => {
+    const audioUrl = s.audio.audioDataUrl;
+    const stripAudio =
+      typeof audioUrl === "string" &&
+      (audioUrl.startsWith("blob:") ||
+        audioUrl.startsWith("data:audio/") ||
+        audioUrl.length > 4096);
+    const nextAudio = stripAudio
+      ? { ...s.audio, audioDataUrl: undefined }
+      : s.audio;
+    const nextPhoto =
+      stripImages && s.photo.dataUrl
+        ? { ...s.photo, dataUrl: undefined }
+        : s.photo;
+    if (nextAudio === s.audio && nextPhoto === s.photo) return s;
+    return { ...s, audio: nextAudio, photo: nextPhoto };
+  });
+}
+
+function sanitizeOfflineQueueForStorage(
+  queue: OfflineQueuedPacket[],
+  stripImages = false
+): OfflineQueuedPacket[] {
+  return queue.map((item) => {
+    const audioUrl = item.payload.audioMeta.audioDataUrl;
+    const stripAudio =
+      typeof audioUrl === "string" &&
+      (audioUrl.startsWith("blob:") ||
+        audioUrl.startsWith("data:audio/") ||
+        audioUrl.length > 4096);
+    const nextAudioMeta = stripAudio
+      ? { ...item.payload.audioMeta, audioDataUrl: undefined }
+      : item.payload.audioMeta;
+    const nextPhotoMeta =
+      stripImages && item.payload.photoMeta.dataUrl
+        ? { ...item.payload.photoMeta, dataUrl: undefined }
+        : item.payload.photoMeta;
+    return {
+      ...item,
+      payload: {
+        ...item.payload,
+        audioMeta: nextAudioMeta,
+        photoMeta: nextPhotoMeta,
+      },
+    };
+  });
+}
 
 interface PersistedWorkspaceState {
   projects: Project[];
@@ -98,6 +158,7 @@ interface ClarifieldContextValue {
   isHydrated: boolean;
   supabaseConnected: boolean;
   supabaseStatus: SupabaseStatus;
+  supabaseError: string | null;
 
   // Offline Queue & Auto-Sync
   isOfflineMode: boolean;
@@ -121,6 +182,11 @@ interface ClarifieldContextValue {
   withdrawnVnd: number;
   walletReceipts: WalletWithdrawalReceipt[];
   withdrawScoutVnd: (amountVnd: number, destination: string) => Promise<WalletWithdrawalReceipt | null>;
+  withdrawScoutEarnings: (
+    amountLocal: number,
+    currency: CurrencyCode,
+    destination: string
+  ) => Promise<WalletWithdrawalReceipt | null>;
 
   // Mandatory Authentication
   currentUser: AuthenticatedUser | null;
@@ -320,12 +386,14 @@ export function ClarifieldProvider({
   const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(null);
   const [registeredAccountsCount, setRegisteredAccountsCount] = useState(0);
   const [activeCorridorId, setActiveCorridorId] =
-    useState<RegionId>("nam-tra-my-vietnam");
+    useState<RegionId>("mekong-vietnam");
 
   const [isHydrated, setIsHydrated] = useState(false);
   const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>(
     isSupabaseConfigured() ? "connecting" : "local"
   );
+  const [supabaseError, setSupabaseError] = useState<string | null>(null);
+  const bootstrapRanRef = useRef(false);
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalPreferredRole, setAuthModalPreferredRole] =
@@ -372,16 +440,50 @@ export function ClarifieldProvider({
     [dismissToast]
   );
 
+  const handleSyncOutcome = useCallback(
+    (result: SyncWriteResult) => {
+      if (!isSupabaseConfigured()) return;
+      if (result.ok) {
+        setSupabaseStatus("synced");
+        setSupabaseError(null);
+        return;
+      }
+      if (result.error) {
+        setSupabaseStatus("error");
+        setSupabaseError(result.error.message);
+        showToast({
+          title: `Supabase sync failed (${result.error.status ?? "Network"})`,
+          description: result.error.message,
+          tone: "amber",
+        });
+      }
+    },
+    [showToast]
+  );
+
   // Hydrate persisted real workspace state, accounts, session & sync bidirectionally with Supabase
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      let localProjects: Project[] = [];
+      let localSamples: EvidenceSample[] = [];
+      let localEscrow: EscrowTransaction[] = [];
+
       try {
         const rawState = window.localStorage.getItem(STATE_STORAGE_KEY);
         if (rawState) {
           const parsed = JSON.parse(rawState) as Partial<PersistedWorkspaceState>;
-          if (Array.isArray(parsed.projects)) setProjects(parsed.projects);
-          if (Array.isArray(parsed.samples)) setSamples(parsed.samples);
-          if (Array.isArray(parsed.escrow)) setEscrow(parsed.escrow);
+          if (Array.isArray(parsed.projects)) {
+            localProjects = parsed.projects;
+            setProjects(parsed.projects);
+          }
+          if (Array.isArray(parsed.samples)) {
+            localSamples = parsed.samples;
+            setSamples(parsed.samples);
+          }
+          if (Array.isArray(parsed.escrow)) {
+            localEscrow = parsed.escrow;
+            setEscrow(parsed.escrow);
+          }
         }
 
         const accounts = readStoredAccounts();
@@ -431,16 +533,67 @@ export function ClarifieldProvider({
       if (isSupabaseConfigured()) {
         void (async () => {
           const remote = await fetchWorkspaceFromSupabase();
-          if (!remote) {
-            setSupabaseStatus("local");
+          if (!remote.ok) {
+            // Surface real HTTP / PostgREST / RLS error — NEVER overwrite local data
+            setSupabaseStatus("error");
+            setSupabaseError(remote.error.message);
             return;
           }
-          // Load live remote rows if present — NEVER auto-seed mock records
-          if (remote.projects.length > 0) {
+
+          setSupabaseError(null);
+          const remoteTotal =
+            remote.projects.length +
+            remote.samples.length +
+            remote.escrow.length;
+
+          if (remoteTotal > 0) {
             setProjects(remote.projects);
             setSamples(remote.samples);
             setEscrow(remote.escrow);
+            setSupabaseStatus("synced");
+            return;
           }
+
+          // Remote returned HTTP 200 and all 3 tables are genuinely empty.
+          // Run optional one-time push ONLY if user already has local studies & never ran before.
+          let alreadyBootstrapped = false;
+          try {
+            alreadyBootstrapped =
+              window.localStorage.getItem(SUPABASE_INIT_ONCE_KEY) === "1";
+          } catch {
+            alreadyBootstrapped = true;
+          }
+
+          if (
+            !alreadyBootstrapped &&
+            !bootstrapRanRef.current &&
+            localProjects.length > 0
+          ) {
+            bootstrapRanRef.current = true;
+            const results = await Promise.all([
+              ...localProjects.map((p) =>
+                syncProjectToSupabase(p, { ignoreDuplicates: true })
+              ),
+              ...localSamples.map((s) =>
+                syncSampleToSupabase(s, { ignoreDuplicates: true })
+              ),
+              ...localEscrow.map((tx) =>
+                syncEscrowToSupabase(tx, { ignoreDuplicates: true })
+              ),
+            ]);
+            const failed = results.find((r) => !r.ok && r.error);
+            if (failed?.error) {
+              setSupabaseStatus("error");
+              setSupabaseError(failed.error.message);
+              return;
+            }
+            try {
+              window.localStorage.setItem(SUPABASE_INIT_ONCE_KEY, "1");
+            } catch {
+              // Ignore storage errors
+            }
+          }
+
           setSupabaseStatus("synced");
         })();
       }
@@ -451,14 +604,26 @@ export function ClarifieldProvider({
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Persist workspace mutations
+  // Persist workspace mutations (audio blob/data URLs always stripped to avoid QuotaExceededError)
   useEffect(() => {
     if (!isHydrated) return;
-    try {
-      const payload: PersistedWorkspaceState = { projects, samples, escrow };
+    const writeSafe = (stripImages: boolean) => {
+      const payload: PersistedWorkspaceState = {
+        projects,
+        samples: sanitizeSamplesForStorage(samples, stripImages),
+        escrow,
+      };
       window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(payload));
+    };
+
+    try {
+      writeSafe(false);
     } catch {
-      // Ignore quota errors
+      try {
+        writeSafe(true);
+      } catch {
+        // Storage completely full — in-memory state remains intact
+      }
     }
   }, [isHydrated, projects, samples, escrow]);
 
@@ -467,10 +632,17 @@ export function ClarifieldProvider({
     try {
       window.localStorage.setItem(
         OFFLINE_QUEUE_KEY,
-        JSON.stringify(offlineQueue)
+        JSON.stringify(sanitizeOfflineQueueForStorage(offlineQueue, false))
       );
     } catch {
-      // Ignore storage errors
+      try {
+        window.localStorage.setItem(
+          OFFLINE_QUEUE_KEY,
+          JSON.stringify(sanitizeOfflineQueueForStorage(offlineQueue, true))
+        );
+      } catch {
+        // Storage completely full — in-memory queue remains intact
+      }
     }
   }, [isHydrated, offlineQueue]);
 
@@ -806,7 +978,7 @@ export function ClarifieldProvider({
       };
 
       setProjects((prev) => [newProject, ...prev]);
-      void syncProjectToSupabase(newProject);
+      void syncProjectToSupabase(newProject).then(handleSyncOutcome);
 
       showToast({
         title:
@@ -815,13 +987,13 @@ export function ClarifieldProvider({
             : `${newProject.code} saved as Draft`,
         description:
           targetStatus === "ACTIVE"
-            ? `$${escrowBudgetUsd.toLocaleString("en-US")} locked in escrow · Visible on Vietnam Scout Board.`
+            ? `$${escrowBudgetUsd.toLocaleString("en-US")} locked in escrow · Visible on Field Scout Board.`
             : "You can refine questions or publish live anytime.",
         tone: targetStatus === "ACTIVE" ? "emerald" : "cyan",
       });
       return newProject;
     },
-    [currentUser, projects.length, showToast]
+    [currentUser, handleSyncOutcome, projects.length, showToast]
   );
 
   const toggleProjectStatus = useCallback(
@@ -831,7 +1003,7 @@ export function ClarifieldProvider({
         prev.map((p) => {
           if (p.id !== projectId) return p;
           const updated = { ...p, status: nextStatus, updatedAt: nowIso };
-          void syncProjectToSupabase(updated);
+          void syncProjectToSupabase(updated).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -844,7 +1016,7 @@ export function ClarifieldProvider({
         tone: nextStatus === "ACTIVE" ? "emerald" : "amber",
       });
     },
-    [showToast]
+    [handleSyncOutcome, showToast]
   );
 
   const submitFieldPacket = useCallback(
@@ -986,6 +1158,8 @@ export function ClarifieldProvider({
           semanticMatchScore: hpFlagged ? 0.62 : 0.94,
           waveformPeaks: input.audioMeta.waveformPeaks,
           audioDataUrl: input.audioMeta.audioDataUrl,
+          audioSha256: input.audioMeta.audioSha256,
+          byteLength: input.audioMeta.byteLength,
           source: input.audioMeta.source,
         },
         photo: {
@@ -1125,13 +1299,13 @@ export function ClarifieldProvider({
               riskLevel === "High" ? p.flaggedSamples + 1 : p.flaggedSamples,
             updatedAt: nowIso,
           };
-          void syncProjectToSupabase(updated);
+          void syncProjectToSupabase(updated).then(handleSyncOutcome);
           return updated;
         })
       );
 
-      void syncSampleToSupabase(newSample);
-      void syncEscrowToSupabase(newEscrow);
+      void syncSampleToSupabase(newSample).then(handleSyncOutcome);
+      void syncEscrowToSupabase(newEscrow).then(handleSyncOutcome);
 
       showToast({
         title:
@@ -1144,7 +1318,7 @@ export function ClarifieldProvider({
 
       return newSample;
     },
-    [currentUser, projects, samples, showToast]
+    [currentUser, handleSyncOutcome, projects, samples, showToast]
   );
 
   const queueOfflinePacket = useCallback(
@@ -1259,7 +1433,7 @@ export function ClarifieldProvider({
               remediationNote: undefined,
             },
           };
-          void syncSampleToSupabase(updated);
+          void syncSampleToSupabase(updated).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1282,7 +1456,7 @@ export function ClarifieldProvider({
           return tx;
         })
       );
-      if (releasedTx) void syncEscrowToSupabase(releasedTx);
+      if (releasedTx) void syncEscrowToSupabase(releasedTx).then(handleSyncOutcome);
 
       const matchedProject = projects.find((p) => p.id === target.projectId);
       if (matchedProject) {
@@ -1304,7 +1478,7 @@ export function ClarifieldProvider({
         setProjects((prev) =>
           prev.map((p) => (p.id === target.projectId ? updatedProj : p))
         );
-        void syncProjectToSupabase(updatedProj);
+        void syncProjectToSupabase(updatedProj).then(handleSyncOutcome);
       }
 
       setTrustScore((prev) => Math.min(100, prev + 2));
@@ -1319,7 +1493,7 @@ export function ClarifieldProvider({
         tone: "citron",
       });
     },
-    [currentUser, escrow, projects, samples, showToast]
+    [currentUser, escrow, handleSyncOutcome, projects, samples, showToast]
   );
 
   const requestRecollection = useCallback(
@@ -1344,7 +1518,7 @@ export function ClarifieldProvider({
               verifierRubric: rubric ?? s.riskTriage.verifierRubric,
             },
           };
-          void syncSampleToSupabase(updated);
+          void syncSampleToSupabase(updated).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1355,7 +1529,7 @@ export function ClarifieldProvider({
         tone: "amber",
       });
     },
-    [currentUser, samples, showToast]
+    [currentUser, handleSyncOutcome, samples, showToast]
   );
 
   const quarantinePacket = useCallback(
@@ -1382,7 +1556,7 @@ export function ClarifieldProvider({
               verifierRubric: rubric ?? s.riskTriage.verifierRubric,
             },
           };
-          void syncSampleToSupabase(updated);
+          void syncSampleToSupabase(updated).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1400,7 +1574,7 @@ export function ClarifieldProvider({
           return tx;
         })
       );
-      if (heldTx) void syncEscrowToSupabase(heldTx);
+      if (heldTx) void syncEscrowToSupabase(heldTx).then(handleSyncOutcome);
 
       showToast({
         title: `${sampleId} rejected & escrow frozen`,
@@ -1408,36 +1582,44 @@ export function ClarifieldProvider({
         tone: "rose",
       });
     },
-    [currentUser, samples, showToast]
+    [currentUser, handleSyncOutcome, samples, showToast]
   );
 
-  const withdrawScoutVnd = useCallback(
+      const withdrawScoutEarnings = useCallback(
     async (
-      amountVnd: number,
+      amountLocal: number,
+      currency: CurrencyCode,
       destination: string
     ): Promise<WalletWithdrawalReceipt | null> => {
-      if (amountVnd <= 0) return null;
+      if (amountLocal <= 0) return null;
       const nowIso = new Date().toISOString();
       const hash = await computePacketSha256(
-        `withdraw:${currentUser?.id ?? "scout"}:${amountVnd}:${destination}:${nowIso}`
+        `withdraw:${currentUser?.id ?? "scout"}:${amountLocal}:${currency}:${destination}:${nowIso}`
       );
       const receipt: WalletWithdrawalReceipt = {
         id: `WDL-${hash.slice(0, 6).toUpperCase()}`,
-        amountVnd,
-        destination: destination.trim() || "VietQR / Local Bank Account",
+        amountVnd: amountLocal,
+        currency,
+        destination: destination.trim() || "Local Bank / Mobile Money",
         createdAt: nowIso,
         referenceHash: `0x${hash.slice(0, 6)}…${hash.slice(-4)}`,
       };
-      setWithdrawnVnd((prev) => prev + amountVnd);
+      setWithdrawnVnd((prev) => prev + amountLocal);
       setWalletReceipts((prev) => [receipt, ...prev]);
       showToast({
-        title: `Disbursed ${amountVnd.toLocaleString("en-US")} VND`,
+        title: `Disbursed ${amountLocal.toLocaleString("en-US")} ${currency}`,
         description: `Sent to ${receipt.destination} · Ref ${receipt.id}`,
         tone: "emerald",
       });
       return receipt;
     },
     [currentUser, showToast]
+  );
+
+  const withdrawScoutVnd = useCallback(
+    async (amountVnd: number, destination: string) =>
+      withdrawScoutEarnings(amountVnd, "VND", destination),
+    [withdrawScoutEarnings]
   );
 
   const openAgentDrawer = useCallback(
@@ -1479,6 +1661,7 @@ export function ClarifieldProvider({
       isHydrated,
       supabaseConnected,
       supabaseStatus,
+      supabaseError,
       isOfflineMode,
       setOfflineMode,
       offlineQueue,
@@ -1492,6 +1675,7 @@ export function ClarifieldProvider({
       withdrawnVnd,
       walletReceipts,
       withdrawScoutVnd,
+      withdrawScoutEarnings,
       currentUser,
       registeredAccountsCount,
       isAuthModalOpen,
@@ -1534,6 +1718,7 @@ export function ClarifieldProvider({
       isHydrated,
       supabaseConnected,
       supabaseStatus,
+      supabaseError,
       isOfflineMode,
       setOfflineMode,
       offlineQueue,
@@ -1547,6 +1732,7 @@ export function ClarifieldProvider({
       withdrawnVnd,
       walletReceipts,
       withdrawScoutVnd,
+      withdrawScoutEarnings,
       currentUser,
       registeredAccountsCount,
       isAuthModalOpen,

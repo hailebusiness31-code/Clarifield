@@ -54,8 +54,12 @@ export function AuthFormContent({
   defaultRole?: ClarifieldRole;
   onAuthenticated?: (role: ClarifieldRole) => void;
 }) {
-  const { registerAccount, signInWithEmail, supabaseConnected } =
-    useClarifield();
+  const {
+    registerAccount,
+    signInWithEmail,
+    supabaseStatus,
+    supabaseError,
+  } = useClarifield();
   const [mode, setMode] = useState<"register" | "signin">("register");
   const [role, setRole] = useState<ClarifieldRole>(defaultRole);
   const [name, setName] = useState("");
@@ -131,9 +135,27 @@ export function AuthFormContent({
           })}
         </div>
 
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#0C261C]/65">
-          <Database className="h-3.5 w-3.5 text-[#0D7A5F]" aria-hidden="true" />
-          {supabaseConnected ? "SUPABASE CONNECTED" : "SHA-256 LOCAL VAULT"}
+        <span
+          title={supabaseError ?? undefined}
+          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold ${
+            supabaseStatus === "error"
+              ? "text-rose-700"
+              : "text-[#0C261C]/65"
+          }`}
+        >
+          <Database
+            className={`h-3.5 w-3.5 ${
+              supabaseStatus === "error" ? "text-rose-600" : "text-[#0D7A5F]"
+            }`}
+            aria-hidden="true"
+          />
+          {supabaseStatus === "synced"
+            ? "SUPABASE LIVE"
+            : supabaseStatus === "error"
+              ? `SYNC ERROR${supabaseError ? ` · ${supabaseError.slice(0, 26)}` : ""}`
+              : supabaseStatus === "connecting"
+                ? "SYNCING…"
+                : "SHA-256 LOCAL VAULT"}
         </span>
       </div>
 

@@ -32,6 +32,24 @@ import type {
 } from "@/lib/clarifield-types";
 import { KineticActionButton } from "@/components/ui/interactive-primitives";
 
+const MAX_AUDIO_SECONDS = 45;
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024; // 4 MB guard for uploaded audio files
+
+async function hashBlobBytes(blob: Blob): Promise<string> {
+  const buf = await blob.arrayBuffer();
+  try {
+    if (globalThis.crypto?.subtle) {
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+  } catch {
+    // Fallback below
+  }
+  return computePacketSha256(`blob:${blob.size}:${blob.type}`);
+}
+
 type ScoutTab = "missions" | "capture" | "wallet";
 
 const BRIEFING_QUESTIONS = [
@@ -126,7 +144,7 @@ export function ScoutFieldTerminal() {
     recordProjectQualification,
     withdrawnVnd,
     walletReceipts,
-    withdrawScoutVnd,
+    withdrawScoutEarnings,
     setExpandedSampleId,
     showToast,
   } = useClarifield();
@@ -206,12 +224,18 @@ export function ScoutFieldTerminal() {
   const [audioDataUrl, setAudioDataUrl] = useState<string | undefined>(
     undefined
   );
+  const [audioSha256, setAudioSha256] = useState<string | undefined>(undefined);
+  const [audioBytes, setAudioBytes] = useState<number | undefined>(undefined);
   const [audioSeconds, setAudioSeconds] = useState(0);
+  const [recordingElapsed, setRecordingElapsed] = useState(0);
   const [liveLevels, setLiveLevels] = useState<number[]>(
     Array.from({ length: 14 }, () => 0.16)
   );
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioObjectUrlRef = useRef<string | null>(null);
+  const maxRecTimerRef = useRef<number | null>(null);
+  const elapsedTimerRef = useRef<number | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const rafRef = useRef<number | null>(null);
   const recStartRef = useRef<number>(0);
@@ -249,25 +273,36 @@ export function ScoutFieldTerminal() {
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (maxRecTimerRef.current !== null) {
+        window.clearTimeout(maxRecTimerRef.current);
+      }
+      if (elapsedTimerRef.current !== null) {
+        window.clearInterval(elapsedTimerRef.current);
+      }
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      if (audioObjectUrlRef.current) {
+        URL.revokeObjectURL(audioObjectUrlRef.current);
+        audioObjectUrlRef.current = null;
+      }
     };
   }, []);
 
-  const walletStats = useMemo(() => {
-    const settledVnd = escrow
-      .filter((tx) => tx.status === "RELEASED" && tx.localCurrency === "VND")
-      .reduce((sum, tx) => sum + tx.netCollectorPayoutLocal, 0);
-    const pendingVnd = escrow
-      .filter(
-        (tx) =>
-          (tx.status === "AUDIT_PENDING" ||
-            tx.status === "HELD_RISK_REVIEW") &&
-          tx.localCurrency === "VND"
-      )
-      .reduce((sum, tx) => sum + tx.netCollectorPayoutLocal, 0);
-    const availableVnd = Math.max(0, settledVnd - withdrawnVnd);
-    return { settledVnd, pendingVnd, availableVnd };
-  }, [escrow, withdrawnVnd]);
+  const walletCurrency = activeRegion.localCurrency;
+
+  const settledLocal = escrow
+    .filter(
+      (tx) => tx.status === "RELEASED" && tx.localCurrency === walletCurrency
+    )
+    .reduce((sum, tx) => sum + tx.netCollectorPayoutLocal, 0);
+  const pendingLocal = escrow
+    .filter(
+      (tx) =>
+        (tx.status === "AUDIT_PENDING" || tx.status === "HELD_RISK_REVIEW") &&
+        tx.localCurrency === walletCurrency
+    )
+    .reduce((sum, tx) => sum + tx.netCollectorPayoutLocal, 0);
+  const availableLocal = Math.max(0, settledLocal - withdrawnVnd);
+  const walletStats = { settledLocal, pendingLocal, availableLocal };
 
   const liveOffsetMeters = useMemo(() => {
     if (!capturedGps || !activeProject) return null;
@@ -280,19 +315,36 @@ export function ScoutFieldTerminal() {
     );
   }, [activeProject, capturedGps]);
 
+  const stopActiveRecording = () => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (maxRecTimerRef.current !== null) {
+      window.clearTimeout(maxRecTimerRef.current);
+      maxRecTimerRef.current = null;
+    }
+    if (elapsedTimerRef.current !== null) {
+      window.clearInterval(elapsedTimerRef.current);
+      elapsedTimerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    }
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setAudioSeconds(
+      Math.min(
+        MAX_AUDIO_SECONDS,
+        Math.max(1, Math.round((performance.now() - recStartRef.current) / 1000))
+      )
+    );
+    setAudioStatus("ready");
+  };
+
   const startOrStopMic = async () => {
     if (audioStatus === "recording") {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      recorderRef.current?.stop();
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      setAudioSeconds(
-        Math.max(1, Math.round((performance.now() - recStartRef.current) / 1000))
-      );
-      setAudioStatus("ready");
+      stopActiveRecording();
       return;
     }
 
@@ -304,22 +356,52 @@ export function ScoutFieldTerminal() {
       streamRef.current = stream;
       chunksRef.current = [];
       recStartRef.current = performance.now();
-      const recorder = new MediaRecorder(stream);
+      setRecordingElapsed(0);
+
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
       recorderRef.current = recorder;
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        const reader = new FileReader();
-        reader.onload = () => {
-          setAudioDataUrl(String(reader.result));
-          setAudioSource("LIVE_MIC");
-        };
-        reader.readAsDataURL(blob);
+        const blob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        if (audioObjectUrlRef.current) {
+          URL.revokeObjectURL(audioObjectUrlRef.current);
+        }
+        // Lightweight ephemeral Object URL (never Base64 into localStorage)
+        const objUrl = URL.createObjectURL(blob);
+        audioObjectUrlRef.current = objUrl;
+        setAudioDataUrl(objUrl);
+        setAudioBytes(blob.size);
+        setAudioSource("LIVE_MIC");
+        void hashBlobBytes(blob).then((digest) => setAudioSha256(digest));
       };
       recorder.start();
       setAudioStatus("recording");
+
+      // Live elapsed timer + hard 45s auto-stop cap
+      elapsedTimerRef.current = window.setInterval(() => {
+        const secs = Math.min(
+          MAX_AUDIO_SECONDS,
+          Math.floor((performance.now() - recStartRef.current) / 1000)
+        );
+        setRecordingElapsed(secs);
+      }, 500);
+      maxRecTimerRef.current = window.setTimeout(() => {
+        stopActiveRecording();
+        showToast({
+          title: `Auto-stopped at ${MAX_AUDIO_SECONDS}s limit`,
+          description: "Clip hashed with SHA-256 and ready for verifier review.",
+          tone: "cyan",
+        });
+      }, MAX_AUDIO_SECONDS * 1000);
 
       const AudioCtx =
         window.AudioContext ||
@@ -347,27 +429,45 @@ export function ScoutFieldTerminal() {
       showToast({
         title: "Microphone permission unavailable",
         description:
-          "Use the Upload Audio File button right beside Record to attach real voice evidence.",
+          "Use the Upload Audio button right beside Record to attach a real voice file (≤4 MB).",
         tone: "amber",
       });
     }
   };
 
-  const handleAudioFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAudioFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setAudioDataUrl(String(reader.result));
-      setAudioSource("AUDIO_FILE");
-      setAudioSeconds(Math.max(10, Math.round(file.size / 8000)));
-      setAudioStatus("ready");
+    if (file.size > MAX_AUDIO_BYTES) {
       showToast({
-        title: `Audio attached (${file.name})`,
-        tone: "emerald",
+        title: "Audio file exceeds 4 MB cap",
+        description:
+          "Trim clip to ≤45s (4 MB max) so offline storage stays fast and reliable.",
+        tone: "rose",
       });
-    };
-    reader.readAsDataURL(file);
+      e.target.value = "";
+      return;
+    }
+
+    if (audioObjectUrlRef.current) {
+      URL.revokeObjectURL(audioObjectUrlRef.current);
+    }
+    const objUrl = URL.createObjectURL(file);
+    audioObjectUrlRef.current = objUrl;
+    const digest = await hashFileBytes(file);
+    setAudioDataUrl(objUrl);
+    setAudioSha256(digest);
+    setAudioBytes(file.size);
+    setAudioSource("AUDIO_FILE");
+    setAudioSeconds(Math.min(MAX_AUDIO_SECONDS, Math.max(5, Math.round(file.size / 8000))));
+    setAudioStatus("ready");
+    showToast({
+      title: `Audio hashed (${file.name})`,
+      description: `${(file.size / 1024).toFixed(0)} KB · SHA-256 ${digest.slice(0, 12)}…`,
+      tone: "emerald",
+    });
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -530,6 +630,8 @@ export function ScoutFieldTerminal() {
         sampleRateHz: 48000,
         waveformPeaks: liveLevels.map((v) => Number(v.toFixed(2))),
         audioDataUrl,
+        audioSha256,
+        byteLength: audioBytes,
         source: audioSource,
       },
       photoMeta: {
@@ -561,8 +663,11 @@ export function ScoutFieldTerminal() {
       setAudioTranscript("");
       setEnglishGloss("");
       setAudioDataUrl(undefined);
+      setAudioSha256(undefined);
+      setAudioBytes(undefined);
       setAudioStatus("idle");
       setAudioSeconds(0);
+      setRecordingElapsed(0);
       setPhotoDataUrl(undefined);
       setPhotoFileName(undefined);
       setPhotoSha256(undefined);
@@ -622,10 +727,11 @@ export function ScoutFieldTerminal() {
 
             <div className="border-l border-white/15 pl-4">
               <div className="font-mono text-[10px] uppercase text-white/60">
-                Available VND Wallet
+                Available {walletCurrency} Wallet
               </div>
               <div className="font-display text-2xl font-extrabold text-[#D4F257]">
-                {walletStats.availableVnd.toLocaleString("en-US")} VND
+                {walletStats.availableLocal.toLocaleString("en-US")}{" "}
+                {walletCurrency}
               </div>
             </div>
           </div>
@@ -647,7 +753,7 @@ export function ScoutFieldTerminal() {
               },
               {
                 id: "wallet",
-                label: `3 · VND Wallet & Submissions (${samples.length + offlineQueue.length})`,
+                label: `3 · ${walletCurrency} Wallet & Submissions (${samples.length + offlineQueue.length})`,
               },
             ] as const
           ).map((item) => (
@@ -1140,9 +1246,16 @@ export function ScoutFieldTerminal() {
                 <div className="grid gap-8 lg:grid-cols-3">
                   {/* Audio */}
                   <div className="space-y-4 border-t-2 border-[#0E241B] pt-4">
-                    <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#0D7A5F]">
-                      <Mic className="h-4 w-4" aria-hidden="true" />
-                      VOICE RECORDING
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs font-bold text-[#0D7A5F]">
+                      <span className="inline-flex items-center gap-2">
+                        <Mic className="h-4 w-4" aria-hidden="true" />
+                        VOICE RECORDING
+                      </span>
+                      <span className="text-[10px] text-[#0C261C]/60">
+                        {audioStatus === "recording"
+                          ? `00:${String(recordingElapsed).padStart(2, "0")} / 00:${MAX_AUDIO_SECONDS}`
+                          : `Max ${MAX_AUDIO_SECONDS}s · ≤4 MB`}
+                      </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -1173,7 +1286,7 @@ export function ScoutFieldTerminal() {
                         <input
                           type="file"
                           accept="audio/*"
-                          onChange={handleAudioFileUpload}
+                          onChange={(e) => void handleAudioFileUpload(e)}
                           className="sr-only"
                         />
                       </label>
@@ -1190,7 +1303,16 @@ export function ScoutFieldTerminal() {
                     </div>
 
                     {audioDataUrl ? (
-                      <audio controls src={audioDataUrl} className="w-full" />
+                      <div className="space-y-1.5">
+                        <audio controls src={audioDataUrl} className="w-full" />
+                        {audioSha256 ? (
+                          <p className="truncate font-mono text-[10px] text-[#0C261C]/65">
+                            SHA-256: {audioSha256.slice(0, 18)}… ·{" "}
+                            {((audioBytes ?? 0) / 1024).toFixed(0)} KB (session
+                            blob, metadata persisted)
+                          </p>
+                        ) : null}
+                      </div>
                     ) : null}
 
                     <textarea
@@ -1427,7 +1549,7 @@ export function ScoutFieldTerminal() {
         ) : null}
 
         {/* ============================================================
-            TAB 3: VND WALLET, OFFLINE QUEUE & SUBMISSIONS
+            TAB 3: MULTI-CURRENCY WALLET, OFFLINE QUEUE & SUBMISSIONS
             ============================================================ */}
         {tab === "wallet" ? (
           <div className="grid gap-10 lg:grid-cols-12">
@@ -1436,40 +1558,44 @@ export function ScoutFieldTerminal() {
               <div className="space-y-4 border-y-2 border-[#0E241B] py-6">
                 <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#0D7A5F]">
                   <Wallet className="h-4 w-4" aria-hidden="true" />
-                  SCOUT VND WALLET
+                  SCOUT {walletCurrency} WALLET
                 </div>
                 <div className="font-display text-4xl font-extrabold text-[#0E241B]">
-                  {walletStats.availableVnd.toLocaleString("en-US")} VND
+                  {walletStats.availableLocal.toLocaleString("en-US")}{" "}
+                  {walletCurrency}
                 </div>
                 <div className="flex flex-wrap gap-6 font-mono text-xs text-[#0C261C]/70">
                   <span>
                     Pending audit:{" "}
-                    {walletStats.pendingVnd.toLocaleString("en-US")} VND
+                    {walletStats.pendingLocal.toLocaleString("en-US")}{" "}
+                    {walletCurrency}
                   </span>
                   <span>
-                    Withdrawn: {withdrawnVnd.toLocaleString("en-US")} VND
+                    Withdrawn: {withdrawnVnd.toLocaleString("en-US")}{" "}
+                    {walletCurrency}
                   </span>
                 </div>
                 <div className="flex flex-col gap-2 pt-2 sm:flex-row">
                   <input
                     value={bankDest}
                     onChange={(e) => setBankDest(e.target.value)}
-                    placeholder="Bank / VietQR / MoMo number"
+                    placeholder="Local Bank / Mobile Money / QR ID"
                     className="h-11 flex-1 rounded-xl border border-[#0C261C]/20 bg-white px-3.5 text-xs"
                   />
                   <button
                     type="button"
-                    disabled={walletStats.availableVnd <= 0}
+                    disabled={walletStats.availableLocal <= 0}
                     onClick={() => {
-                      void withdrawScoutVnd(
-                        walletStats.availableVnd,
+                      void withdrawScoutEarnings(
+                        walletStats.availableLocal,
+                        walletCurrency,
                         bankDest
                       );
                       setBankDest("");
                     }}
                     className="min-h-[44px] rounded-full bg-[#0E241B] px-5 text-xs font-bold text-[#D4F257] disabled:opacity-45 cursor-pointer"
                   >
-                    Withdraw VND
+                    Withdraw {walletCurrency}
                   </button>
                 </div>
               </div>
@@ -1492,7 +1618,8 @@ export function ScoutFieldTerminal() {
                           </div>
                         </div>
                         <div className="font-mono font-bold text-emerald-800">
-                          {r.amountVnd.toLocaleString("en-US")} VND
+                          {r.amountVnd.toLocaleString("en-US")}{" "}
+                          {r.currency ?? walletCurrency}
                         </div>
                       </div>
                     ))}

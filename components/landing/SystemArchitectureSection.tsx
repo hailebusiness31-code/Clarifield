@@ -31,9 +31,9 @@ const STANDARDS = [
       "Independent dialect specialists score protocol adherence, dialect authenticity, spatial/visual proof, FPIC ethics, and internal plausibility—able to approve, request re-collection, or freeze escrow.",
   },
   {
-    title: "Transparent VND Escrow & Exports",
+    title: "Transparent Multi-Currency Escrow & Exports",
     detail:
-      "Unit bounties lock in escrow upfront, disburse in VND instantly upon approval, and export cleanly as wide-format CSV, Methodology Codebook (.MD), JSON, or ZIP Evidence Pack.",
+      "Unit bounties lock in escrow upfront, disburse in VND, IDR, PHP, THB, KES, PEN, INR, or MXN on approval, and export as wide-format CSV, Codebook (.MD), JSON, or ZIP Evidence Pack.",
   },
 ] as const;
 
@@ -49,7 +49,7 @@ export function SystemArchitectureSection() {
         <div className="flex flex-col justify-between gap-8 border-b border-[#0C261C]/16 pb-10 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0D7A5F]">
-              Vietnam Field Network &amp; Standards
+              Global &amp; Southeast Asia Field Network
             </p>
             <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
               Built like a research lab, not a survey form.
@@ -61,9 +61,9 @@ export function SystemArchitectureSection() {
               </strong>
               ,{" "}
               <strong className="text-[#0C261C]">
-                {NETWORK_TRACTION_STATS.vietnamScouts} local scouts across Vietnam
-              </strong>
-              , and{" "}
+                {NETWORK_TRACTION_STATS.vietnamScouts}+ local scouts across Vietnam &amp; SEA
+              </strong>{" "}
+              (plus global frontier corridors), and{" "}
               <strong className="text-[#0C261C]">
                 {NETWORK_TRACTION_STATS.independentVerifiers} independent verifiers
               </strong>{" "}

@@ -12,7 +12,11 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
-import { VIETNAM_CORRIDORS, FIELD_REGIONS, getRegionById } from "@/lib/clarifield-seed";
+import {
+  GLOBAL_FRONTIER_CORRIDORS,
+  SEA_CORRIDORS,
+  getRegionById,
+} from "@/lib/clarifield-seed";
 import type { RegionId, SurveyBlueprint } from "@/lib/clarifield-types";
 import {
   KineticActionButton,
@@ -20,9 +24,10 @@ import {
 } from "@/components/ui/interactive-primitives";
 
 const QUICK_PROMPTS = [
-  "Nam Trà My landslide road cuts, cinnamon drying loss & elder interviews",
-  "Đắk Lắk smallholder coffee shade canopy, well depth & EUDR baseline",
+  "Indonesia peatland dipwell water-table depth, fire risk & Dayak steward testimony",
+  "Mindanao smallholder cacao canopy shade, PHP farmgate price & EUDR baseline",
   "Mekong Delta sluice-gate salinity readings & rice-shrimp switching intent",
+  "Kenya Rift Valley maize disease Q&A voice dataset in Kalenjin & Swahili",
 ] as const;
 
 export function AiSurveyArchitectPanel({
@@ -33,7 +38,7 @@ export function AiSurveyArchitectPanel({
   onLoadIntoDesigner: (blueprint: SurveyBlueprint) => void;
 }) {
   const [prompt, setPrompt] = useState("");
-  const [regionId, setRegionId] = useState<RegionId>("nam-tra-my-vietnam");
+  const [regionId, setRegionId] = useState<RegionId>("kalimantan-indonesia");
   const [budgetUsd, setBudgetUsd] = useState(2400);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,17 +137,17 @@ export function AiSurveyArchitectPanel({
             onChange={(e) => setRegionId(e.target.value as RegionId)}
             className="h-12 w-full rounded-xl border border-[#0C261C]/20 bg-white px-3 text-sm outline-none focus:border-[#0D7A5F]"
           >
-            <optgroup label="Vietnam Network (100 Local Scouts)">
-              {VIETNAM_CORRIDORS.map((r) => (
+            <optgroup label="Southeast Asia Flagship Corridors">
+              {SEA_CORRIDORS.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name} ({r.localCurrency})
+                  {r.name}, {r.country} ({r.localCurrency})
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Global Corridors">
-              {FIELD_REGIONS.filter((r) => r.countryCode !== "VN").map((r) => (
+            <optgroup label="Global Frontier Corridors">
+              {GLOBAL_FRONTIER_CORRIDORS.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name}, {r.country}
+                  {r.name}, {r.country} ({r.localCurrency})
                 </option>
               ))}
             </optgroup>

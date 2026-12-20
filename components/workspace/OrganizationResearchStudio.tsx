@@ -21,9 +21,9 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  FIELD_REGIONS,
+  GLOBAL_FRONTIER_CORRIDORS,
   RESEARCH_BLUEPRINT_TEMPLATES,
-  VIETNAM_CORRIDORS,
+  SEA_CORRIDORS,
   getRegionById,
 } from "@/lib/clarifield-seed";
 import type {
@@ -113,7 +113,7 @@ export function OrganizationResearchStudio() {
   // Full Research Protocol & Questionnaire Designer state (starts clean & editable)
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [regionId, setRegionId] = useState<RegionId>("nam-tra-my-vietnam");
+  const [regionId, setRegionId] = useState<RegionId>("kalimantan-indonesia");
   const [category, setCategory] = useState<UseCaseCategory>("Academic/NGO M&E");
   const [samplingMethod, setSamplingMethod] =
     useState<SamplingMethod>("STRATIFIED_QUOTA");
@@ -478,8 +478,8 @@ export function OrganizationResearchStudio() {
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/60">
-                  Or start from an editable Vietnam research template (loads into
-                  form below)
+                  Or start from an editable Southeast Asia &amp; Global research
+                  template (loads into form below)
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -552,21 +552,19 @@ export function OrganizationResearchStudio() {
                       }}
                       className="h-11 w-full rounded-xl border border-[#0C261C]/20 bg-white px-3 text-sm"
                     >
-                      <optgroup label="Vietnam (100 Local Scouts)">
-                        {VIETNAM_CORRIDORS.map((r) => (
+                      <optgroup label="Southeast Asia Flagship Corridors">
+                        {SEA_CORRIDORS.map((r) => (
                           <option key={r.id} value={r.id}>
-                            {r.name} ({r.localCurrency})
+                            {r.name}, {r.country} ({r.localCurrency})
                           </option>
                         ))}
                       </optgroup>
-                      <optgroup label="Global Corridors">
-                        {FIELD_REGIONS.filter((r) => r.countryCode !== "VN").map(
-                          (r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name}, {r.country}
-                            </option>
-                          )
-                        )}
+                      <optgroup label="Global Frontier Corridors">
+                        {GLOBAL_FRONTIER_CORRIDORS.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}, {r.country} ({r.localCurrency})
+                          </option>
+                        ))}
                       </optgroup>
                     </select>
                   </label>

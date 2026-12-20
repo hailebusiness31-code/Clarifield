@@ -7,7 +7,7 @@ import { FIELD_REGIONS, getRegionById } from "@/lib/clarifield-seed";
 import type { EvidenceSample, Project, RegionId } from "@/lib/clarifield-types";
 import { useClarifield } from "@/lib/clarifield-context";
 
-type FocusId = "global" | RegionId;
+type FocusId = "global" | "sea" | RegionId;
 
 // Equirectangular projection into a crisp 820x360 world frame
 function projectGlobal(lat: number, lng: number): { x: number; y: number } {
@@ -43,15 +43,24 @@ export default function GeoHeatmapPanel({
   const [showHeat, setShowHeat] = useState(true);
   const [showGeofence, setShowGeofence] = useState(true);
 
-  const focusedRegion = focus === "global" ? null : getRegionById(focus);
+  const focusedRegion =
+    focus === "global" || focus === "sea" ? null : getRegionById(focus);
 
-  const visibleSamples = useMemo(
+  const seaRegionIds = useMemo(
     () =>
-      focus === "global"
-        ? samples
-        : samples.filter((s) => s.regionId === focus),
-    [focus, samples]
+      new Set(
+        FIELD_REGIONS.filter((r) =>
+          ["VN", "ID", "PH", "TH"].includes(r.countryCode)
+        ).map((r) => r.id)
+      ),
+    []
   );
+
+  const visibleSamples = useMemo(() => {
+    if (focus === "global") return samples;
+    if (focus === "sea") return samples.filter((s) => seaRegionIds.has(s.regionId));
+    return samples.filter((s) => s.regionId === focus);
+  }, [focus, samples, seaRegionIds]);
 
   const plotted = useMemo(() => {
     return visibleSamples.map((s) => {
@@ -78,7 +87,9 @@ export default function GeoHeatmapPanel({
           <h3 className="font-display mt-0.5 text-lg font-extrabold">
             {focusedRegion
               ? `${focusedRegion.name}, ${focusedRegion.country}`
-              : "Global Field Corridor Distribution"}
+              : focus === "sea"
+                ? "Southeast Asia Flagship Corridors"
+                : "Global Field Corridor Distribution"}
           </h3>
         </div>
 
@@ -121,6 +132,17 @@ export default function GeoHeatmapPanel({
           }`}
         >
           All Global ({samples.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setFocus("sea")}
+          className={`min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+            focus === "sea"
+              ? "bg-[#D4F257] text-[#0C261C]"
+              : "bg-white/10 text-white/80 hover:bg-white/20"
+          }`}
+        >
+          SEA ({samples.filter((s) => seaRegionIds.has(s.regionId)).length})
         </button>
         {FIELD_REGIONS.map((r) => {
           const count = samples.filter((s) => s.regionId === r.id).length;
@@ -186,8 +208,8 @@ export default function GeoHeatmapPanel({
             />
           ))}
 
-          {/* Topographic contour shapes in global vs local view */}
-          {focus === "global" ? (
+          {/* Topographic contour shapes in global/SEA vs local view */}
+          {focus === "global" || focus === "sea" ? (
             <g fill="rgba(16,185,129,0.10)" stroke="rgba(110,231,238,0.22)" strokeWidth="1">
               {/* Americas */}
               <path d="M90 60 L215 65 L235 125 L195 160 L155 155 L120 120 Z" />
@@ -221,9 +243,11 @@ export default function GeoHeatmapPanel({
             />
           ) : null}
 
-          {/* Global corridor geofence halos & live project targets */}
-          {showGeofence && focus === "global"
-            ? FIELD_REGIONS.map((r) => {
+          {/* Global & SEA corridor geofence halos & live project targets */}
+          {showGeofence && (focus === "global" || focus === "sea")
+            ? FIELD_REGIONS.filter((r) =>
+                focus === "sea" ? seaRegionIds.has(r.id) : true
+              ).map((r) => {
                 const pt = projectGlobal(r.coordinates[0], r.coordinates[1]);
                 const hasLiveStudy = projects.some(
                   (p) => p.regionId === r.id && p.status === "ACTIVE"

@@ -21,7 +21,7 @@ export function LandingHero() {
       id="top-hero"
       className="relative flex min-h-[95svh] w-full flex-col justify-end overflow-hidden bg-[#0A2017] text-[#FAF7F0]"
     >
-      {/* Full-bleed Nature Photography Backdrop (Vietnam Central Highlands) */}
+      {/* Full-bleed Nature Photography Backdrop */}
       <motion.div
         initial={{ scale: 1.07 }}
         animate={{ scale: 1 }}
@@ -30,7 +30,7 @@ export function LandingHero() {
       >
         <Image
           src="/images/hero-highlands.jpg"
-          alt="Misty emerald ridges and sunlit river valley in Vietnam Central Highlands"
+          alt="Sunlit emerald highland ridges and river valley representing Clarifield global and Southeast Asia field corridors"
           fill
           priority
           sizes="100vw"
@@ -38,7 +38,7 @@ export function LandingHero() {
         />
       </motion.div>
 
-      {/* Atmospheric forest-to-dawn scrim for crisp editorial legibility */}
+      {/* Atmospheric forest-to-dawn gradient scrim */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061811]/95 via-[#092117]/48 to-[#0B2318]/44"
@@ -48,7 +48,7 @@ export function LandingHero() {
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061811]/86 via-[#071A12]/42 to-transparent"
       />
 
-      {/* Open, zero-box editorial hero composition */}
+      {/* Open, unboxed editorial hero */}
       <div className="relative z-10 mx-auto w-full max-w-[1320px] px-5 pt-32 pb-12 sm:px-8 sm:pb-16">
         <div className="max-w-3xl">
           <motion.p
@@ -57,7 +57,7 @@ export function LandingHero() {
             transition={{ duration: 0.6, ease: SNAPPY_EASE }}
             className="font-editorial text-xl italic text-[#F4D37E] sm:text-2xl"
           >
-            Primary field evidence, designed for rigorous researchers.
+            Global ground truth. Anchored across Southeast Asia.
           </motion.p>
 
           <h1 className="font-display mt-4 text-4xl font-extrabold leading-[1.03] tracking-tight text-[#FAF7F0] sm:text-6xl lg:text-[74px]">
@@ -73,10 +73,11 @@ export function LandingHero() {
             transition={{ duration: 0.65, delay: 0.22, ease: SNAPPY_EASE }}
             className="mt-6 max-w-2xl text-[17px] leading-[1.68] text-[#FAF7F0]/92 sm:text-[19px]"
           >
-            Define sampling quotas, build multi-type questionnaires with built-in
-            honeypots, and dispatch directly to vetted community scouts across
-            Vietnam. Every observation returns with voice, photo, GPS, and FPIC
-            consent—audited blind before escrow pays out.
+            Define sampling quotas, Stata/R questionnaires, and honeypots—then
+            dispatch directly to vetted community scouts across Vietnam,
+            Indonesia, the Philippines, Thailand, East Africa, and Latin America.
+            Every observation returns with voice, photo, GPS, and FPIC consent,
+            audited blind before local-currency escrow settles.
           </motion.p>
 
           <motion.div
@@ -94,7 +95,7 @@ export function LandingHero() {
               icon={<ArrowDown className="h-4 w-4" aria-hidden="true" />}
               className="min-h-[54px] bg-[#D4F257] px-7 text-sm font-extrabold text-[#0C261C] shadow-lg"
             >
-              Walk through all 10 steps
+              Explore the 10-step journey
             </KineticActionButton>
 
             <button
@@ -110,7 +111,7 @@ export function LandingHero() {
           </motion.div>
         </div>
 
-        {/* Borderless Network Traction Strip (15 / 100 / 20) */}
+        {/* Borderless Network Traction Strip (Global + SEA focus) */}
         <motion.dl
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -126,20 +127,20 @@ export function LandingHero() {
             </dt>
             <p className="text-xs leading-relaxed text-[#FAF7F0]/72">
               Universities, policy labs &amp; ESG teams commissioning primary
-              studies
+              studies worldwide
             </p>
           </div>
 
           <div className="space-y-1">
             <dd className="font-display text-4xl font-extrabold tracking-tight text-[#FAF7F0] sm:text-5xl">
-              <NumberPopIn value={NETWORK_TRACTION_STATS.vietnamScouts} />
+              <NumberPopIn value={NETWORK_TRACTION_STATS.vietnamScouts} suffix="+" />
             </dd>
             <dt className="text-sm font-bold text-[#FAF7F0]">
-              Local Scouts across Vietnam
+              Local Scouts across Vietnam &amp; SEA
             </dt>
             <p className="text-xs leading-relaxed text-[#FAF7F0]/72">
-              Sơn La, Nam Trà My, Đắk Lắk &amp; Mekong Delta community
-              gatekeepers
+              Vietnam · Indonesia · Philippines · Thailand — plus Kenya, India
+              &amp; Latin America
             </p>
           </div>
 
@@ -151,7 +152,8 @@ export function LandingHero() {
               Independent Verifiers
             </dt>
             <p className="text-xs leading-relaxed text-[#FAF7F0]/72">
-              Dialect &amp; methodology specialists auditing every packet blind
+              Multi-dialect specialists auditing every packet blind before local
+              escrow pays out
             </p>
           </div>
         </motion.dl>

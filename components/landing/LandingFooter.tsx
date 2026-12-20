@@ -13,9 +13,9 @@ export function LandingFooter() {
           <div className="space-y-3">
             <ClarifieldLogo variant="light" size="lg" />
             <p className="max-w-md text-sm leading-relaxed text-[#FAF7F0]/72">
-              Connecting 15 research organizations, 100 local scouts across
-              Vietnam, and 20 independent verifiers with cryptographic field
-              provenance and instant VND escrow.
+              Connecting 15 research organizations, 100+ local scouts across
+              Vietnam &amp; Southeast Asia, and 20 independent verifiers with
+              global cryptographic field provenance and instant local escrow.
             </p>
           </div>
 
@@ -41,7 +41,7 @@ export function LandingFooter() {
 
         <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#FAF7F0]/58 sm:flex-row">
           <span>
-            Sơn La · Nam Trà My · Đắk Lắk · Mekong Delta
+            SEA: Vietnam · Indonesia · Philippines · Thailand · Global: Kenya · India · Peru · Mexico
           </span>
           <span>© 2026 Clarifield. Built for verifiable ground truth.</span>
         </div>

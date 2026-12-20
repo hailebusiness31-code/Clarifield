@@ -576,7 +576,8 @@ export function VerifierForensicWorkbench() {
                           }
                           className="min-h-[46px] bg-[#0D7A5F] px-6 text-xs font-bold text-white hover:bg-[#0A634D]"
                         >
-                          Approve &amp; Release VND Escrow
+                          Approve &amp; Release{" "}
+                          {activeTx?.localCurrency ?? "Local"} Escrow
                         </KineticActionButton>
                       ) : (
                         <span className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-emerald-100 px-5 text-xs font-bold text-emerald-950">
