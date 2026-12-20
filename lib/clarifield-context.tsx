@@ -11,7 +11,6 @@ import React, {
 } from "react";
 import dynamic from "next/dynamic";
 import {
-  FIELD_REGIONS,
   SEED_ESCROW_TRANSACTIONS,
   SEED_EVIDENCE_SAMPLES,
   SEED_PROJECTS,
@@ -23,15 +22,16 @@ import type {
   DemoUserSession,
   EscrowTransaction,
   EvidenceSample,
+  OfflineQueuedPacket,
   Project,
   RegionId,
-  StoryChapterIndex,
   SubmitFieldPacketInput,
   ToastMessage,
   ToastTone,
 } from "@/lib/clarifield-types";
 import { computePacketSha256 } from "@/lib/clarifield-crypto";
 import {
+  fetchWorkspaceFromSupabase,
   isSupabaseConfigured,
   syncEscrowToSupabase,
   syncProjectToSupabase,
@@ -47,45 +47,48 @@ const AgentAuditDrawer = dynamic(
   { ssr: false }
 );
 
-const STATE_STORAGE_KEY = "clarifield_workspace_state_v3";
-const SESSION_STORAGE_KEY = "clarifield_session_v3";
-const STORY_STORAGE_KEY = "clarifield_story_progress_v3";
+const STATE_STORAGE_KEY = "clarifield_workspace_state_v4";
+const SESSION_STORAGE_KEY = "clarifield_session_v4";
+const OFFLINE_QUEUE_KEY = "clarifield_offline_queue_v4";
+const TRUST_SCORE_KEY = "clarifield_trust_profile_v4";
 
 export const DEMO_PERSONAS: Record<ClarifieldRole, DemoUserSession> = {
   organization: {
     id: "usr-org-elena",
     name: "Dr. Elena Vance",
-    email: "e.vance@geneva-agro.org",
+    email: "e.vance@highland-research.org",
     role: "organization",
-    organization: "Geneva Agro-Ecology & Food Security Trust",
-    handle: "ORG-CH-04",
+    organization: "Central Vietnam Highland Resilience Program",
+    handle: "ORG-VN-01",
     avatarInitials: "EV",
     mode: "persona",
-    signedInAt: "2026-12-01T08:00:00Z",
+    signedInAt: "2026-12-18T08:00:00Z",
   },
   collector: {
-    id: "usr-col-hai",
-    name: "Nguyen Thanh Hai",
-    email: "hai.nt@mekong-field.vn",
+    id: "usr-col-minh",
+    name: "Ho Van Minh",
+    email: "minh.hv@tramy-scouts.vn",
     role: "collector",
-    organization: "Soc Trang Estuarine Field Cooperative",
-    handle: "COL-VN-304",
-    avatarInitials: "NH",
+    organization: "Nam Trà My Field Gatekeepers",
+    handle: "COL-VN-NTM-08",
+    avatarInitials: "HM",
     mode: "persona",
-    signedInAt: "2026-12-01T08:00:00Z",
+    signedInAt: "2026-12-18T08:00:00Z",
   },
   verifier: {
-    id: "usr-ver-amina",
-    name: "Amina Ochieng",
-    email: "a.ochieng@clarifield-qa.org",
+    id: "usr-ver-mai",
+    name: "Tran Thi Mai",
+    email: "mai.tt@clarifield-qa.org",
     role: "verifier",
-    organization: "East Africa Independent Linguistic QA",
-    handle: "VER-EA-04",
-    avatarInitials: "AO",
+    organization: "Quảng Nam Dialect QA Network",
+    handle: "VER-QN-02",
+    avatarInitials: "TM",
     mode: "persona",
-    signedInAt: "2026-12-01T08:00:00Z",
+    signedInAt: "2026-12-18T08:00:00Z",
   },
 };
+
+export type SupabaseStatus = "local" | "connecting" | "synced";
 
 interface PersistedWorkspaceState {
   projects: Project[];
@@ -93,10 +96,10 @@ interface PersistedWorkspaceState {
   escrow: EscrowTransaction[];
 }
 
-interface PersistedStoryState {
-  unlockedChapter: StoryChapterIndex;
-  activeCorridorId: RegionId;
-  storyCreatedSampleId: string | null;
+interface PersistedTrustProfile {
+  trustScore: number;
+  examCompleted: boolean;
+  examTabWarnings: number;
 }
 
 interface ClarifieldContextValue {
@@ -105,6 +108,22 @@ interface ClarifieldContextValue {
   samples: EvidenceSample[];
   escrow: EscrowTransaction[];
   supabaseConnected: boolean;
+  supabaseStatus: SupabaseStatus;
+
+  // Offline Queue & Auto-Sync
+  isOfflineMode: boolean;
+  setOfflineMode: (offline: boolean) => void;
+  offlineQueue: OfflineQueuedPacket[];
+  queueOfflinePacket: (
+    input: SubmitFieldPacketInput
+  ) => Promise<OfflineQueuedPacket>;
+  syncOfflineQueue: () => Promise<number>;
+
+  // Gatekeeper Trust Score & Competency Exam
+  trustScore: number;
+  examCompleted: boolean;
+  examTabWarnings: number;
+  recordExamResult: (passed: boolean, tabWarnings: number) => void;
 
   // Session / Trial Auth
   currentUser: DemoUserSession | null;
@@ -121,15 +140,10 @@ interface ClarifieldContextValue {
   }) => DemoUserSession;
   signOut: () => void;
 
-  // Storytelling progressive unlocking
-  unlockedChapter: StoryChapterIndex;
+  // Optional active corridor helper (used by spotlight/UI)
   activeCorridorId: RegionId;
-  storyCreatedSampleId: string | null;
   setActiveCorridorId: (regionId: RegionId) => void;
-  unlockChapter: (chapter: StoryChapterIndex) => void;
   unlockAllChapters: () => void;
-  resetStoryProgress: () => void;
-  setStoryCreatedSampleId: (id: string | null) => void;
 
   // Core domain actions
   createCampaign: (input: CreateCampaignInput) => Project;
@@ -195,15 +209,22 @@ export function ClarifieldProvider({
   const [escrow, setEscrow] = useState<EscrowTransaction[]>(
     SEED_ESCROW_TRANSACTIONS
   );
+  const [offlineQueue, setOfflineQueue] = useState<OfflineQueuedPacket[]>([]);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+
+  const [trustScore, setTrustScore] = useState(92);
+  const [examCompleted, setExamCompleted] = useState(false);
+  const [examTabWarnings, setExamTabWarnings] = useState(0);
+
   const [currentUser, setCurrentUser] = useState<DemoUserSession | null>(null);
-  const [unlockedChapter, setUnlockedChapter] = useState<StoryChapterIndex>(1);
   const [activeCorridorId, setActiveCorridorId] =
-    useState<RegionId>("mekong-vietnam");
-  const [storyCreatedSampleId, setStoryCreatedSampleId] = useState<
-    string | null
-  >(null);
+    useState<RegionId>("nam-tra-my-vietnam");
 
   const [isHydrated, setIsHydrated] = useState(false);
+  const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>(
+    isSupabaseConfigured() ? "connecting" : "local"
+  );
+
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalPreferredRole, setAuthModalPreferredRole] =
     useState<ClarifieldRole>("organization");
@@ -212,7 +233,7 @@ export function ClarifieldProvider({
   const [agentDrawerRole, setAgentDrawerRole] =
     useState<ClarifieldRole>("verifier");
   const [agentDrawerPacketId, setAgentDrawerPacketId] =
-    useState<string>("EVD-PE-8841");
+    useState<string>("EVD-VN-9104");
   const [agentDrawerSeedPrompt, setAgentDrawerSeedPrompt] = useState<
     string | null
   >(null);
@@ -222,118 +243,9 @@ export function ClarifieldProvider({
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastCounterRef = useRef(0);
   const seqRef = useRef(1);
+  const syncingQueueRef = useRef(false);
 
   const supabaseConnected = useMemo(() => isSupabaseConfigured(), []);
-
-  // Hydrate persisted client state safely post-mount (zero SSR mismatch / cascading effect lint)
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const rawState = window.localStorage.getItem(STATE_STORAGE_KEY);
-        if (rawState) {
-          const parsed = JSON.parse(rawState) as Partial<PersistedWorkspaceState>;
-          if (Array.isArray(parsed.projects) && parsed.projects.length > 0) {
-            setProjects(parsed.projects);
-          }
-          if (Array.isArray(parsed.samples) && parsed.samples.length > 0) {
-            setSamples(parsed.samples);
-          }
-          if (Array.isArray(parsed.escrow) && parsed.escrow.length > 0) {
-            setEscrow(parsed.escrow);
-          }
-        }
-
-        const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY);
-        if (rawSession) {
-          const session = JSON.parse(rawSession) as DemoUserSession;
-          if (session?.id && session?.role) {
-            setCurrentUser(session);
-          }
-        }
-
-        const rawStory = window.localStorage.getItem(STORY_STORAGE_KEY);
-        if (rawStory) {
-          const story = JSON.parse(rawStory) as Partial<PersistedStoryState>;
-          if (
-            story.unlockedChapter === 1 ||
-            story.unlockedChapter === 2 ||
-            story.unlockedChapter === 3 ||
-            story.unlockedChapter === 4
-          ) {
-            setUnlockedChapter(story.unlockedChapter);
-          }
-          if (
-            story.activeCorridorId &&
-            FIELD_REGIONS.some((r) => r.id === story.activeCorridorId)
-          ) {
-            setActiveCorridorId(story.activeCorridorId);
-          }
-          if (typeof story.storyCreatedSampleId === "string") {
-            setStoryCreatedSampleId(story.storyCreatedSampleId);
-          }
-        }
-      } catch {
-        // Fallback cleanly to deterministic seed data
-      }
-      setIsHydrated(true);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  // Persist workspace mutations
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      const payload: PersistedWorkspaceState = { projects, samples, escrow };
-      window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore quota restrictions
-    }
-  }, [isHydrated, projects, samples, escrow]);
-
-  // Persist session
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      if (currentUser) {
-        window.localStorage.setItem(
-          SESSION_STORAGE_KEY,
-          JSON.stringify(currentUser)
-        );
-      } else {
-        window.localStorage.removeItem(SESSION_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, [isHydrated, currentUser]);
-
-  // Persist story progress
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      const payload: PersistedStoryState = {
-        unlockedChapter,
-        activeCorridorId,
-        storyCreatedSampleId,
-      };
-      window.localStorage.setItem(STORY_STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [isHydrated, unlockedChapter, activeCorridorId, storyCreatedSampleId]);
-
-  // Global ⌘K / Ctrl+K spotlight shortcut
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -359,6 +271,149 @@ export function ClarifieldProvider({
     [dismissToast]
   );
 
+  // Hydrate persisted local state & sync bidirectionally with Supabase if configured
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const rawState = window.localStorage.getItem(STATE_STORAGE_KEY);
+        if (rawState) {
+          const parsed = JSON.parse(rawState) as Partial<PersistedWorkspaceState>;
+          if (Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            setProjects(parsed.projects);
+          }
+          if (Array.isArray(parsed.samples) && parsed.samples.length > 0) {
+            setSamples(parsed.samples);
+          }
+          if (Array.isArray(parsed.escrow) && parsed.escrow.length > 0) {
+            setEscrow(parsed.escrow);
+          }
+        }
+
+        const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY);
+        if (rawSession) {
+          const session = JSON.parse(rawSession) as DemoUserSession;
+          if (session?.id && session?.role) {
+            setCurrentUser(session);
+          }
+        }
+
+        const rawQueue = window.localStorage.getItem(OFFLINE_QUEUE_KEY);
+        if (rawQueue) {
+          const q = JSON.parse(rawQueue) as OfflineQueuedPacket[];
+          if (Array.isArray(q)) setOfflineQueue(q);
+        }
+
+        const rawTrust = window.localStorage.getItem(TRUST_SCORE_KEY);
+        if (rawTrust) {
+          const tp = JSON.parse(rawTrust) as Partial<PersistedTrustProfile>;
+          if (typeof tp.trustScore === "number") setTrustScore(tp.trustScore);
+          if (typeof tp.examCompleted === "boolean") {
+            setExamCompleted(tp.examCompleted);
+          }
+          if (typeof tp.examTabWarnings === "number") {
+            setExamTabWarnings(tp.examTabWarnings);
+          }
+        }
+      } catch {
+        // Fallback cleanly to deterministic seed data
+      }
+
+      if (isSupabaseConfigured()) {
+        void (async () => {
+          const remote = await fetchWorkspaceFromSupabase();
+          if (!remote) {
+            setSupabaseStatus("local");
+            return;
+          }
+          if (remote.projects.length > 0) {
+            setProjects(remote.projects);
+            if (remote.samples.length > 0) setSamples(remote.samples);
+            if (remote.escrow.length > 0) setEscrow(remote.escrow);
+          } else {
+            // Seed empty Supabase tables once automatically
+            await Promise.all(SEED_PROJECTS.map((p) => syncProjectToSupabase(p)));
+            await Promise.all(
+              SEED_EVIDENCE_SAMPLES.map((s) => syncSampleToSupabase(s))
+            );
+            await Promise.all(
+              SEED_ESCROW_TRANSACTIONS.map((tx) => syncEscrowToSupabase(tx))
+            );
+          }
+          setSupabaseStatus("synced");
+        })();
+      }
+
+      setIsHydrated(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Persist workspace mutations
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      const payload: PersistedWorkspaceState = { projects, samples, escrow };
+      window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [isHydrated, projects, samples, escrow]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      window.localStorage.setItem(
+        OFFLINE_QUEUE_KEY,
+        JSON.stringify(offlineQueue)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isHydrated, offlineQueue]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      const payload: PersistedTrustProfile = {
+        trustScore,
+        examCompleted,
+        examTabWarnings,
+      };
+      window.localStorage.setItem(TRUST_SCORE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isHydrated, trustScore, examCompleted, examTabWarnings]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      if (currentUser) {
+        window.localStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify(currentUser)
+        );
+      } else {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isHydrated, currentUser]);
+
+  // Global ⌘K / Ctrl+K spotlight shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const copyWithToast = useCallback(
     async (value: string, label: string): Promise<boolean> => {
       try {
@@ -381,14 +436,15 @@ export function ClarifieldProvider({
     [showToast]
   );
 
-  const openAuthModal = useCallback((preferredRole: ClarifieldRole = "organization") => {
-    setAuthModalPreferredRole(preferredRole);
-    setIsAuthModalOpen(true);
-  }, []);
+  const openAuthModal = useCallback(
+    (preferredRole: ClarifieldRole = "organization") => {
+      setAuthModalPreferredRole(preferredRole);
+      setIsAuthModalOpen(true);
+    },
+    []
+  );
 
-  const closeAuthModal = useCallback(() => {
-    setIsAuthModalOpen(false);
-  }, []);
+  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
 
   const signInAsPersona = useCallback(
     (role: ClarifieldRole): DemoUserSession => {
@@ -400,7 +456,7 @@ export function ClarifieldProvider({
       setIsAuthModalOpen(false);
       showToast({
         title: `Signed in as ${persona.name}`,
-        description: `${persona.organization} · ${role.toUpperCase()} workspace active`,
+        description: `${persona.organization} · ${role.toUpperCase()} workspace`,
         tone: "emerald",
       });
       return persona;
@@ -418,7 +474,7 @@ export function ClarifieldProvider({
       seqRef.current += 1;
       const cleanName = input.name.trim() || "Clarifield Evaluator";
       const cleanEmail = input.email.trim() || "demo@clarifield.org";
-      const cleanOrg = input.organization.trim() || "Independent Research Sandbox";
+      const cleanOrg = input.organization.trim() || "Field Research Sandbox";
       const session: DemoUserSession = {
         id: `usr-custom-${seqRef.current}`,
         name: cleanName,
@@ -434,7 +490,7 @@ export function ClarifieldProvider({
       setIsAuthModalOpen(false);
       showToast({
         title: `Welcome, ${cleanName}`,
-        description: `${cleanOrg} · Trial account active & saved locally`,
+        description: `${cleanOrg} · Trial account saved`,
         tone: "citron",
       });
       return session;
@@ -446,36 +502,41 @@ export function ClarifieldProvider({
     setCurrentUser(null);
     showToast({
       title: "Signed out",
-      description: "You can switch back or start a trial session anytime.",
+      description: "Switch personas or sign in anytime.",
       tone: "cyan",
     });
   }, [showToast]);
-
-  const unlockChapter = useCallback(
-    (chapter: StoryChapterIndex) => {
-      setUnlockedChapter((prev) => (chapter > prev ? chapter : prev));
-    },
-    []
-  );
 
   const unlockAllChapters = useCallback(() => {
-    setUnlockedChapter(4);
-    showToast({
-      title: "All 4 story chapters unlocked",
-      description: "Jump freely between Protocol, Capture, Forensic AI, and Escrow.",
-      tone: "citron",
-    });
-  }, [showToast]);
+    // Scroll story now expands automatically on scroll
+  }, []);
 
-  const resetStoryProgress = useCallback(() => {
-    setUnlockedChapter(1);
-    setStoryCreatedSampleId(null);
-    showToast({
-      title: "Story quest reset to Chapter 01",
-      description: "Replay the progressive feature unlock sequence from the start.",
-      tone: "cyan",
-    });
-  }, [showToast]);
+  const recordExamResult = useCallback(
+    (passed: boolean, tabWarnings: number) => {
+      setExamTabWarnings(tabWarnings);
+      if (passed) {
+        setExamCompleted(true);
+        const bonus = tabWarnings > 0 ? 2 : 5;
+        setTrustScore((prev) => Math.min(100, prev + bonus));
+        showToast({
+          title: `Dialect & FPIC check passed (+${bonus} Trust Score)`,
+          description:
+            tabWarnings > 0
+              ? `Recorded ${tabWarnings} tab-leave warning(s) for reviewer audit.`
+              : "Zero tab switches · Priority matching enabled.",
+          tone: tabWarnings > 0 ? "amber" : "emerald",
+        });
+      } else {
+        showToast({
+          title: "Review dialect questions and retry",
+          description:
+            "At least 2/3 comprehension answers are required for Scout certification.",
+          tone: "rose",
+        });
+      }
+    },
+    [showToast]
+  );
 
   const createCampaign = useCallback(
     (input: CreateCampaignInput): Project => {
@@ -491,7 +552,11 @@ export function ClarifieldProvider({
         )
       );
       const escrowBudgetUsd = Number(
-        (input.targetSamples * (input.unitPayoutUsd + verifierStipendUsd) * 1.035).toFixed(0)
+        (
+          input.targetSamples *
+          (input.unitPayoutUsd + verifierStipendUsd) *
+          1.035
+        ).toFixed(0)
       );
       const nowIso = new Date().toISOString();
 
@@ -500,8 +565,9 @@ export function ClarifieldProvider({
         code: `CLF-${region.countryCode}-${codeNum}`,
         title: input.title.trim(),
         sponsorOrg:
-          currentUser?.organization ?? "Geneva Agro-Ecology & Food Security Trust",
-        sponsorHubId: region.connectedHubIds[0] ?? "geneva",
+          currentUser?.organization ??
+          "Central Vietnam Highland Resilience Program",
+        sponsorHubId: region.connectedHubIds[0] ?? "singapore",
         regionId: region.id,
         category: input.category,
         status: "ACTIVE",
@@ -524,6 +590,8 @@ export function ClarifieldProvider({
           fpicMethod: input.fpicMethod,
           honeypotRatePercent: input.honeypotRatePercent,
           dualVerifierOnHighRisk: true,
+          requiredDialect: input.requiredDialect ?? region.languages[0],
+          modularQuestions: input.modularQuestions,
         },
         updatedAt: nowIso,
       };
@@ -532,7 +600,7 @@ export function ClarifieldProvider({
       void syncProjectToSupabase(newProject);
 
       showToast({
-        title: `Campaign ${newProject.code} launched`,
+        title: `Campaign ${newProject.code} published`,
         description: `$${escrowBudgetUsd.toLocaleString("en-US")} locked in ${region.localCurrency} escrow vault.`,
         tone: "emerald",
       });
@@ -547,17 +615,24 @@ export function ClarifieldProvider({
         projects.find((p) => p.id === input.projectId) ?? projects[0];
       const region = getRegionById(project.regionId);
       const nowIso = new Date().toISOString();
-      const suffix = String(8900 + samples.length * 7).slice(-4);
+      const suffix = String(8900 + samples.length * 7 + seqRef.current++).slice(
+        -4
+      );
       const sampleId = `EVD-${region.countryCode}-${suffix}`;
-      const escrowId = `ESC-TX-${9100 + escrow.length}`;
+      const escrowId = `ESC-TX-${9100 + escrow.length + seqRef.current}`;
 
       const isSpoof = input.simulateSpoof;
       const lat = isSpoof
         ? Number((region.coordinates[0] + 0.48).toFixed(4))
-        : Number((region.coordinates[0] + 0.0021).toFixed(4));
+        : input.capturedGps?.lat ??
+          Number((region.coordinates[0] + 0.0021).toFixed(4));
       const lng = isSpoof
         ? Number((region.coordinates[1] - 0.52).toFixed(4))
-        : Number((region.coordinates[1] + 0.0018).toFixed(4));
+        : input.capturedGps?.lng ??
+          Number((region.coordinates[1] + 0.0018).toFixed(4));
+      const accuracyMeters = isSpoof
+        ? 24.5
+        : input.capturedGps?.accuracyMeters ?? 2.9;
 
       const rawPayload = JSON.stringify({
         projectId: project.id,
@@ -588,7 +663,7 @@ export function ClarifieldProvider({
         collectorHandle:
           currentUser?.role === "collector"
             ? `${currentUser.name} · ${region.name}`
-            : `Field_Team · ${region.name}`,
+            : `Field_Scout · ${region.name}`,
         submittedAt: nowIso,
         stage: isSpoof ? "QUARANTINED" : "VERIFIER_REVIEW",
         answers: [
@@ -599,21 +674,31 @@ export function ClarifieldProvider({
             dialectTerm: input.dialectTerm,
             translationNote: isSpoof
               ? "Flagged: response timing and coordinates fail corridor baseline."
-              : "Captured live with on-site consent and acoustic check.",
+              : `Captured via ${
+                  input.recordedAudioMeta?.source === "LIVE_MIC"
+                    ? "live device mic"
+                    : "field form"
+                } (${
+                  input.capturedGps?.source === "DEVICE_GPS"
+                    ? "browser GNSS"
+                    : "parcel lock"
+                }).`,
           },
           {
             questionCode: "Q-HP-CTRL",
             prompt: "Embedded regional honeypot control check",
             response: isSpoof
               ? "Mismatch against known local seasonal benchmark"
-              : "Consistent with hydrographic & elevation ground reference",
+              : "Consistent with ground reference benchmark",
             isHoneypotControl: true,
           },
         ],
         audio: {
           clipId: `AUD-${region.countryCode}-${suffix}`,
-          durationSeconds: input.audioDurationSeconds,
-          sampleRateHz: 48000,
+          durationSeconds:
+            input.recordedAudioMeta?.durationSeconds ??
+            input.audioDurationSeconds,
+          sampleRateHz: input.recordedAudioMeta?.sampleRateHz ?? 48000,
           language: region.languages[0] ?? "Local Dialect",
           dialect: region.subRegion,
           transcriptSnippet: input.audioTranscript,
@@ -637,8 +722,13 @@ export function ClarifieldProvider({
         gps: {
           lat,
           lng,
-          altitudeMeters: region.id === "cusco-peru" ? 3780 : 12,
-          accuracyMeters: isSpoof ? 24.5 : 2.9,
+          altitudeMeters:
+            region.id === "cusco-peru"
+              ? 3780
+              : region.id === "nam-tra-my-vietnam"
+                ? 1120
+                : 12,
+          accuracyMeters,
           geofenceStatus: isSpoof ? "OUTSIDE" : "INSIDE",
           zoneCode: `${region.countryCode}-LIVE-01`,
           capturedAt: nowIso,
@@ -660,7 +750,11 @@ export function ClarifieldProvider({
           aiPreAuditPassed: !isSpoof,
           aiPreAuditSummary: isSpoof
             ? "Auto-quarantined: outside corridor geofence (±24.5m drift), 124 km/h velocity spike, and failed honeypot control. Escrow frozen."
-            : "96% dialect-to-answer semantic match; GNSS inside target parcel (±2.9m) and valid FPIC witness hash.",
+            : `96% dialect-to-answer semantic match; GNSS ±${accuracyMeters}m locked and valid FPIC witness hash.${
+                input.tabSwitchWarnings
+                  ? ` Exam tab-leave warnings: ${input.tabSwitchWarnings}.`
+                  : ""
+              }`,
           semanticConsistencyPercent: isSpoof ? 68 : 96,
           antiCollusion: {
             status: isSpoof ? "FLAGGED" : "CLEAR",
@@ -731,17 +825,107 @@ export function ClarifieldProvider({
 
       showToast({
         title: isSpoof
-          ? `Spoof caught! ${sampleId} quarantined`
+          ? `Spoof caught — ${sampleId} held`
           : `Sealed ${sampleId} with SHA-256`,
         description: isSpoof
-          ? "Risk score 86/100 · Escrow payout auto-frozen."
-          : `SHA-256 ${sha256Hash.slice(0, 12)}... · Queued for verification.`,
+          ? "Risk 86/100 · Escrow payout frozen."
+          : `SHA-256 ${sha256Hash.slice(0, 12)}... · Ready for validation.`,
         tone: isSpoof ? "rose" : "emerald",
       });
 
       return newSample;
     },
     [currentUser, escrow.length, projects, samples.length, showToast]
+  );
+
+  const queueOfflinePacket = useCallback(
+    async (input: SubmitFieldPacketInput): Promise<OfflineQueuedPacket> => {
+      const project =
+        projects.find((p) => p.id === input.projectId) ?? projects[0];
+      const region = getRegionById(project.regionId);
+      const raw = JSON.stringify({ ...input, queuedAt: new Date().toISOString() });
+      const hash = await computePacketSha256(raw);
+      const item: OfflineQueuedPacket = {
+        queueId: `OFF-${hash.slice(0, 6).toUpperCase()}`,
+        queuedAt: new Date().toISOString(),
+        payload: input,
+        sha256Preview: hash,
+        estimatedBytes: new TextEncoder().encode(raw).length + 48000,
+        regionLabel: `${region.name}, ${region.country}`,
+      };
+      setOfflineQueue((prev) => [item, ...prev]);
+      showToast({
+        title: `Saved offline (${item.queueId})`,
+        description:
+          "Sealed on-device with SHA-256. Will auto-sync when connection returns.",
+        tone: "amber",
+      });
+      return item;
+    },
+    [projects, showToast]
+  );
+
+  const syncOfflineQueue = useCallback(async (): Promise<number> => {
+    if (syncingQueueRef.current || offlineQueue.length === 0) return 0;
+    syncingQueueRef.current = true;
+    const items = [...offlineQueue];
+    let count = 0;
+    for (const item of items) {
+      await submitFieldPacket(item.payload);
+      count += 1;
+    }
+    setOfflineQueue([]);
+    syncingQueueRef.current = false;
+    showToast({
+      title: `Auto-synced ${count} offline packet(s)`,
+      description: supabaseConnected
+        ? "Mirrored to Supabase & queued for cross-validation."
+        : "Uploaded to workspace & queued for cross-validation.",
+      tone: "emerald",
+    });
+    return count;
+  }, [offlineQueue, showToast, submitFieldPacket, supabaseConnected]);
+
+  // Listen to real browser online/offline transitions and auto-sync
+  useEffect(() => {
+    const handleOffline = () => setIsOfflineMode(true);
+    const handleOnline = () => {
+      setIsOfflineMode(false);
+    };
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, []);
+
+  // Auto-sync queued items whenever switching back online
+  useEffect(() => {
+    if (!isOfflineMode && offlineQueue.length > 0 && isHydrated) {
+      const timer = window.setTimeout(() => {
+        void syncOfflineQueue();
+      }, 650);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isHydrated, isOfflineMode, offlineQueue.length, syncOfflineQueue]);
+
+  const setOfflineMode = useCallback(
+    (offline: boolean) => {
+      setIsOfflineMode(offline);
+      showToast({
+        title: offline
+          ? "Offline Field Mode enabled"
+          : "Signal restored — syncing queue",
+        description: offline
+          ? "New packets save safely on-device with SHA-256."
+          : offlineQueue.length > 0
+            ? `Uploading ${offlineQueue.length} queued packet(s)...`
+            : "Live connection active.",
+        tone: offline ? "amber" : "emerald",
+      });
+    },
+    [offlineQueue.length, showToast]
   );
 
   const certifyPacket = useCallback(
@@ -752,21 +936,27 @@ export function ClarifieldProvider({
 
       let releasedTx: EscrowTransaction | null = null;
       setSamples((prev) =>
-        prev.map((s) =>
-          s.id === sampleId
-            ? {
-                ...s,
-                stage: "CERTIFIED",
-                verifierId: currentUser?.handle ?? "VER-NETWORK-01",
-                verifierHandle: currentUser?.name ?? "Clarifield QA Auditor",
-              }
-            : s
-        )
+        prev.map((s) => {
+          if (s.id === sampleId) {
+            const updated: EvidenceSample = {
+              ...s,
+              stage: "CERTIFIED",
+              verifierId: currentUser?.handle ?? "VER-QN-02",
+              verifierHandle: currentUser?.name ?? "Clarifield Dialect Validator",
+            };
+            void syncSampleToSupabase(updated);
+            return updated;
+          }
+          return s;
+        })
       );
 
       setEscrow((prev) =>
         prev.map((tx) => {
-          if (tx.id === target.escrowTransactionId || tx.sampleId === sampleId) {
+          if (
+            tx.id === target.escrowTransactionId ||
+            tx.sampleId === sampleId
+          ) {
             releasedTx = { ...tx, status: "RELEASED", settledAt };
             return releasedTx;
           }
@@ -776,34 +966,36 @@ export function ClarifieldProvider({
 
       const matchedProject = projects.find((p) => p.id === target.projectId);
       if (matchedProject) {
+        const updatedProj: Project = {
+          ...matchedProject,
+          verifiedSamples: matchedProject.verifiedSamples + 1,
+          pendingSamples: Math.max(0, matchedProject.pendingSamples - 1),
+          escrowReleasedUsd: Number(
+            (
+              matchedProject.escrowReleasedUsd + matchedProject.unitPayoutUsd
+            ).toFixed(2)
+          ),
+          updatedAt: settledAt,
+        };
         setProjects((prev) =>
-          prev.map((p) =>
-            p.id === target.projectId
-              ? {
-                  ...p,
-                  verifiedSamples: p.verifiedSamples + 1,
-                  pendingSamples: Math.max(0, p.pendingSamples - 1),
-                  escrowReleasedUsd: Number(
-                    (p.escrowReleasedUsd + p.unitPayoutUsd).toFixed(2)
-                  ),
-                  updatedAt: settledAt,
-                }
-              : p
-          )
+          prev.map((p) => (p.id === target.projectId ? updatedProj : p))
         );
+        void syncProjectToSupabase(updatedProj);
       }
 
       if (releasedTx) {
         void syncEscrowToSupabase(releasedTx);
       }
 
+      setTrustScore((prev) => Math.min(100, prev + 1));
+
       const region = getRegionById(target.regionId);
       const txRef = escrow.find((tx) => tx.sampleId === sampleId);
       showToast({
-        title: `${sampleId} certified & escrow released`,
+        title: `${sampleId} certified & escrow settled`,
         description: txRef
-          ? `${txRef.netCollectorPayoutLocal.toLocaleString("en-US")} ${region.localCurrency} settled directly to collector.`
-          : `Local ${region.localCurrency} payout settled directly to collector.`,
+          ? `${txRef.netCollectorPayoutLocal.toLocaleString("en-US")} ${region.localCurrency} released to collector wallet.`
+          : `Local ${region.localCurrency} payout released.`,
         tone: "citron",
       });
     },
@@ -816,25 +1008,31 @@ export function ClarifieldProvider({
       if (!target) return;
 
       setSamples((prev) =>
-        prev.map((s) =>
-          s.id === sampleId
-            ? {
-                ...s,
-                stage: "QUARANTINED",
-                riskTriage: {
-                  ...s.riskTriage,
-                  riskLevel: "High",
-                  riskScore: Math.max(s.riskTriage.riskScore, 78),
-                },
-              }
-            : s
-        )
+        prev.map((s) => {
+          if (s.id === sampleId) {
+            const updated: EvidenceSample = {
+              ...s,
+              stage: "QUARANTINED",
+              riskTriage: {
+                ...s.riskTriage,
+                riskLevel: "High",
+                riskScore: Math.max(s.riskTriage.riskScore, 78),
+              },
+            };
+            void syncSampleToSupabase(updated);
+            return updated;
+          }
+          return s;
+        })
       );
 
       let heldTx: EscrowTransaction | null = null;
       setEscrow((prev) =>
         prev.map((tx) => {
-          if (tx.id === target.escrowTransactionId || tx.sampleId === sampleId) {
+          if (
+            tx.id === target.escrowTransactionId ||
+            tx.sampleId === sampleId
+          ) {
             heldTx = { ...tx, status: "HELD_RISK_REVIEW" };
             return heldTx;
           }
@@ -848,7 +1046,7 @@ export function ClarifieldProvider({
 
       showToast({
         title: `${sampleId} placed on forensic hold`,
-        description: "Escrow frozen pending dual-verifier review.",
+        description: "Escrow frozen pending dual-validator review.",
         tone: "rose",
       });
     },
@@ -859,17 +1057,20 @@ export function ClarifieldProvider({
     setProjects(SEED_PROJECTS);
     setSamples(SEED_EVIDENCE_SAMPLES);
     setEscrow(SEED_ESCROW_TRANSACTIONS);
-    setUnlockedChapter(1);
-    setStoryCreatedSampleId(null);
+    setOfflineQueue([]);
+    setTrustScore(92);
+    setExamCompleted(false);
+    setExamTabWarnings(0);
     try {
       window.localStorage.removeItem(STATE_STORAGE_KEY);
-      window.localStorage.removeItem(STORY_STORAGE_KEY);
+      window.localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      window.localStorage.removeItem(TRUST_SCORE_KEY);
     } catch {
       // Ignore storage errors
     }
     showToast({
-      title: "Demo ledger restored",
-      description: "Seed corridors, packets, and escrow vaults reset cleanly.",
+      title: "Seed corridors restored",
+      description: "Nam Trà My, Mekong, Cusco, Rift Valley, Assam & Oaxaca reset.",
       tone: "cyan",
     });
   }, [showToast]);
@@ -888,13 +1089,11 @@ export function ClarifieldProvider({
     []
   );
 
-  const closeAgentDrawer = useCallback(() => {
-    setIsAgentDrawerOpen(false);
-  }, []);
-
-  const clearAgentSeedPrompt = useCallback(() => {
-    setAgentDrawerSeedPrompt(null);
-  }, []);
+  const closeAgentDrawer = useCallback(() => setIsAgentDrawerOpen(false), []);
+  const clearAgentSeedPrompt = useCallback(
+    () => setAgentDrawerSeedPrompt(null),
+    []
+  );
 
   const value = useMemo<ClarifieldContextValue>(
     () => ({
@@ -902,6 +1101,16 @@ export function ClarifieldProvider({
       samples,
       escrow,
       supabaseConnected,
+      supabaseStatus,
+      isOfflineMode,
+      setOfflineMode,
+      offlineQueue,
+      queueOfflinePacket,
+      syncOfflineQueue,
+      trustScore,
+      examCompleted,
+      examTabWarnings,
+      recordExamResult,
       currentUser,
       isAuthModalOpen,
       authModalPreferredRole,
@@ -910,14 +1119,9 @@ export function ClarifieldProvider({
       signInAsPersona,
       signInCustom,
       signOut,
-      unlockedChapter,
       activeCorridorId,
-      storyCreatedSampleId,
       setActiveCorridorId,
-      unlockChapter,
       unlockAllChapters,
-      resetStoryProgress,
-      setStoryCreatedSampleId,
       createCampaign,
       submitFieldPacket,
       certifyPacket,
@@ -945,6 +1149,16 @@ export function ClarifieldProvider({
       samples,
       escrow,
       supabaseConnected,
+      supabaseStatus,
+      isOfflineMode,
+      setOfflineMode,
+      offlineQueue,
+      queueOfflinePacket,
+      syncOfflineQueue,
+      trustScore,
+      examCompleted,
+      examTabWarnings,
+      recordExamResult,
       currentUser,
       isAuthModalOpen,
       authModalPreferredRole,
@@ -953,12 +1167,8 @@ export function ClarifieldProvider({
       signInAsPersona,
       signInCustom,
       signOut,
-      unlockedChapter,
       activeCorridorId,
-      storyCreatedSampleId,
-      unlockChapter,
       unlockAllChapters,
-      resetStoryProgress,
       createCampaign,
       submitFieldPacket,
       certifyPacket,

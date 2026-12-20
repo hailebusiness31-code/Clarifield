@@ -33,7 +33,6 @@ export function CommandSpotlight() {
     openAgentDrawer,
     openAuthModal,
     setExpandedSampleId,
-    unlockAllChapters,
   } = useClarifield();
   const [query, setQuery] = useState("");
   const router = useRouter();
@@ -79,12 +78,11 @@ export function CommandSpotlight() {
       },
       {
         group: "Story",
-        title: "Unlock All 4 Storytelling Chapters",
-        meta: "Protocol -> Capture -> Forensic AI -> Escrow",
+        title: "Read the 5-Stage Field Workflow",
+        meta: "Mission -> Vetting -> Offline -> Heatmap -> Escrow",
         icon: Sparkles,
         action: () => {
-          unlockAllChapters();
-          router.push("/#story-quest");
+          router.push("/#journey");
         },
       },
       ...ROLE_LIST.map((r) => ({
@@ -99,7 +97,7 @@ export function CommandSpotlight() {
         title: `${reg.name}, ${reg.country}`,
         meta: `${reg.localCurrency} · ${reg.languages[0]} · ±${reg.medianAccuracyMeters}m`,
         icon: Compass,
-        action: () => router.push("/#story-quest"),
+        action: () => router.push("/#journey"),
       })),
       ...samples.map((s) => ({
         group: "Evidence Packets",
@@ -117,7 +115,6 @@ export function CommandSpotlight() {
     router,
     samples,
     setExpandedSampleId,
-    unlockAllChapters,
   ]);
 
   const filtered = useMemo(() => {

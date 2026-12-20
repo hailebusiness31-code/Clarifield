@@ -41,13 +41,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#09090B",
+  themeColor: "#0C261C",
 };
 
 export const metadata: Metadata = {
-  title: "Clarifield — The Global Trust Layer for Ground-Truth Field Data",
+  title: "Clarifield — Ground-Truth Field Data Infrastructure",
   description:
-    "Cryptographic provenance, risk-adaptive verification, and instant multi-currency escrow connecting research organizations, field collectors, and data verifiers. ED4C Silver Award winner.",
+    "Connecting research organizations, local field gatekeepers, and dialect validators through offline capture, multi-modal proof, cross-validation, and instant escrow.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

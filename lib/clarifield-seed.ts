@@ -108,6 +108,26 @@ export const RESEARCH_HUBS: ResearchHub[] = [
 
 export const FIELD_REGIONS: FieldRegion[] = [
   {
+    id: "nam-tra-my-vietnam",
+    name: "Nam Trà My Highlands",
+    subRegion: "Trà Dơn & Trà Leng Ridge Hamlets (Quảng Nam)",
+    country: "Vietnam",
+    countryCode: "VN",
+    coordinates: [15.0522, 108.0815],
+    connectedHubIds: ["singapore", "geneva"],
+    localCurrency: "VND",
+    fxPerUsd: 25420,
+    activeCollectors: 42,
+    verifiedSamples: 218,
+    medianAccuracyMeters: 3.4,
+    languages: ["Quảng Nam Highland", "Ca Dong", "Vietnamese"],
+    terrainSummary: "Ngọc Linh ginseng ridges, cinnamon terraces & monsoon stream crossings",
+    globeFocus: {
+      phi: -0.32,
+      theta: 0.25,
+    },
+  },
+  {
     id: "cusco-peru",
     name: "Cusco Highlands",
     subRegion: "Sacred Valley & Pisac Terrace Corridor",
@@ -210,6 +230,62 @@ export const FIELD_REGIONS: FieldRegion[] = [
 ];
 
 export const SEED_PROJECTS: Project[] = [
+  {
+    id: "proj-nam-tra-my-00",
+    code: "CLF-VN-101",
+    title: "Nam Trà My Cinnamon, Ngọc Linh Ginseng & Stream-Crossing Audit",
+    sponsorOrg: "Central Vietnam Highland Resilience Program",
+    sponsorHubId: "singapore",
+    regionId: "nam-tra-my-vietnam",
+    category: "Academic/NGO M&E",
+    status: "ACTIVE",
+    targetSamples: 300,
+    verifiedSamples: 218,
+    pendingSamples: 19,
+    flaggedSamples: 2,
+    escrowBudgetUsd: 38500,
+    escrowReleasedUsd: 27980,
+    localCurrency: "VND",
+    unitPayoutUsd: 18,
+    unitPayoutLocal: 457560,
+    verifierStipendUsd: 4.0,
+    summary:
+      "Documents landslide-cut access roads, medicinal cinnamon drying conditions, and priority stream-crossing (đập tràn) infrastructure needs across Trà Dơn and Trà Leng hamlets.",
+    protocol: {
+      audioRequired: true,
+      minAudioSeconds: 25,
+      photoRequired: true,
+      gpsGeofenceRadiusMeters: 60,
+      fpicMethod: "VOICE_SIGNATURE",
+      honeypotRatePercent: 10,
+      dualVerifierOnHighRisk: true,
+      requiredDialect: "Quảng Nam Highland / Ca Dong",
+      modularQuestions: [
+        {
+          id: "Q-NTM-01",
+          prompt: "Current road passability from Trà Dơn junction to hamlet (nóc)",
+          inputType: "SINGLE_CHOICE",
+          evidenceRequired: ["photo", "gps"],
+          options: ["Passable by motorbike", "Foot trail only (landslide)", "Cut off by stream"],
+        },
+        {
+          id: "Q-NTM-02",
+          prompt: "Household cinnamon & sâm cau post-harvest drying loss this season",
+          inputType: "OPEN_DIALECT",
+          evidenceRequired: ["audio", "photo"],
+        },
+        {
+          id: "Q-NTM-HP",
+          prompt: "Control check: Confirm local market access route status during heavy rain",
+          inputType: "SINGLE_CHOICE",
+          evidenceRequired: ["gps"],
+          options: ["Direct truck pickup open", "Blocked / steep slope only", "Ferry route"],
+          isHoneypotControl: true,
+        },
+      ],
+    },
+    updatedAt: "2026-12-18T08:15:00Z",
+  },
   {
     id: "proj-cusco-agro-01",
     code: "CLF-PE-204",
@@ -373,6 +449,108 @@ export const SEED_PROJECTS: Project[] = [
 ];
 
 export const SEED_EVIDENCE_SAMPLES: EvidenceSample[] = [
+  {
+    id: "EVD-VN-9104",
+    projectId: "proj-nam-tra-my-00",
+    regionId: "nam-tra-my-vietnam",
+    collectorId: "COL-VN-NTM-08",
+    collectorHandle: "Ho_Van_Minh · Nóc Trà Dơn",
+    verifierId: "VER-QN-02",
+    verifierHandle: "Tran Thi Mai (Quảng Nam Dialect QA)",
+    submittedAt: "2026-12-18T07:42:10Z",
+    stage: "VERIFIER_REVIEW",
+    answers: [
+      {
+        questionCode: "Q-NTM-01",
+        prompt: "Current road passability from Trà Dơn junction to hamlet (nóc)",
+        response: "Foot trail only — landslide cut slope 1.4km above junction",
+        dialectTerm: "Sạt lở đứt đàng miết",
+        translationNote: "Motorbikes and traders cannot reach hamlet after heavy rain.",
+      },
+      {
+        questionCode: "Q-NTM-02",
+        prompt: "Household cinnamon & sâm cau post-harvest drying loss",
+        response: "Estimated 22% mold loss due to humid drying conditions; needs culvert bridge",
+        dialectTerm: "Bà con ưng cái bụng nói thiệt",
+        isHoneypotControl: false,
+      },
+      {
+        questionCode: "Q-NTM-HP",
+        prompt: "Control check: Confirm local market access route status",
+        response: "Blocked / steep slope only — matches satellite landslide mask",
+        isHoneypotControl: true,
+      },
+    ],
+    audio: {
+      clipId: "AUD-VN-9104",
+      durationSeconds: 36,
+      sampleRateHz: 48000,
+      language: "Quảng Nam Highland",
+      dialect: "Nam Trà My (Trà Dơn)",
+      transcriptSnippet:
+        "Sạt lở đứt đàng miết từ ngã ba Trà Dơn lên tới nóc, tới mùa bẻ búp quế thương lái nỏ chịu lên thâu mua...",
+      englishGloss:
+        "Continuous landslides cut the road from Trà Dơn junction up to the hamlet; during cinnamon harvest, buyers cannot reach us...",
+      semanticMatchScore: 0.96,
+      waveformPeaks: [
+        0.32, 0.64, 0.88, 0.58, 0.76, 0.95, 0.62, 0.44, 0.81, 0.74, 0.55, 0.9,
+        0.48, 0.72, 0.51, 0.36,
+      ],
+    },
+    photo: {
+      photoId: "IMG-VN-9104",
+      subjectLabel: "Trà Dơn Landslide Trail & Cinnamon Drying Rack",
+      exifCapturedAt: "2026-12-18T07:38:12Z",
+      deviceModelHash: "dev_ntm_82a1",
+      illuminanceLux: 24800,
+      visualVerificationTag: "VERIFIED_HIGHLAND_SLOPE_AND_CROP",
+      aspectRatio: "16:10",
+    },
+    gps: {
+      lat: 15.0548,
+      lng: 108.0842,
+      altitudeMeters: 1120,
+      accuracyMeters: 3.2,
+      geofenceStatus: "INSIDE",
+      zoneCode: "VN-QN-TRAM-01",
+      capturedAt: "2026-12-18T07:38:15Z",
+    },
+    fpicConsent: {
+      consented: true,
+      method: "VOICE_SIGNATURE",
+      language: "Quảng Nam Highland / Vietnamese",
+      consentStatementHash: "fpic_9104a8c3d2e1b7f5",
+      timestamp: "2026-12-18T07:36:00Z",
+      witnessToken: "VILLAGE-ELDER-TD04",
+      revocableWindowDays: 120,
+    },
+    sha256Hash:
+      "6c29f1a4b8d37e50a2c14f96e8b0d35c71a92e4f80b6c31d52e7a94f0c81b327",
+    verifiedIntegrity: true,
+    riskTriage: {
+      riskLevel: "Low",
+      riskScore: 10,
+      aiPreAuditPassed: true,
+      aiPreAuditSummary:
+        "96% highland dialect audio alignment; GPS inside Trà Dơn ridge geofence (±3.2m) and landslide photo verified offline-synced.",
+      semanticConsistencyPercent: 96,
+      antiCollusion: {
+        status: "CLEAR",
+        ipSubnetCheck: "Queued offline in Trà Dơn · synced via district tower",
+        gpsVelocityKmh: 3.8,
+        deviceClusterCount: 1,
+        cadenceSimilarityPercent: 10,
+      },
+      honeypot: {
+        embedded: true,
+        status: "PASSED",
+        controlCode: "HP-NTM-ROUTE",
+        detail: "Access route matches district rain & landslide advisory.",
+      },
+      recommendedRoute: "SINGLE_VERIFIER_FAST_TRACK",
+    },
+    escrowTransactionId: "ESC-TX-9010",
+  },
   {
     id: "EVD-PE-8841",
     projectId: "proj-cusco-agro-01",
@@ -836,6 +1014,26 @@ export const SEED_EVIDENCE_SAMPLES: EvidenceSample[] = [
 ];
 
 export const SEED_ESCROW_TRANSACTIONS: EscrowTransaction[] = [
+  {
+    id: "ESC-TX-9010",
+    projectId: "proj-nam-tra-my-00",
+    sampleId: "EVD-VN-9104",
+    regionId: "nam-tra-my-vietnam",
+    sponsorOrg: "Central Vietnam Highland Resilience Program",
+    collectorId: "COL-VN-NTM-08",
+    verifierId: "VER-QN-02",
+    baseCurrency: "USD",
+    grossAmountUsd: 22.77,
+    platformFeeUsd: 0.77,
+    verifierStipendUsd: 4.0,
+    netCollectorPayoutUsd: 18.0,
+    localCurrency: "VND",
+    fxRatePerUsd: 25420,
+    netCollectorPayoutLocal: 457560,
+    status: "AUDIT_PENDING",
+    createdAt: "2026-12-18T07:42:10Z",
+    ledgerHash: "0x6c29...b327",
+  },
   {
     id: "ESC-TX-9011",
     projectId: "proj-cusco-agro-01",

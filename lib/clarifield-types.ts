@@ -1,6 +1,7 @@
 export type ClarifieldRole = "organization" | "collector" | "verifier";
 
 export type RegionId =
+  | "nam-tra-my-vietnam"
   | "cusco-peru"
   | "mekong-vietnam"
   | "rift-valley-kenya"
@@ -93,6 +94,15 @@ export interface FieldRegion {
   };
 }
 
+export interface ModularSurveyQuestion {
+  id: string;
+  prompt: string;
+  inputType: "SINGLE_CHOICE" | "LIKERT_5" | "NUMERIC" | "OPEN_DIALECT";
+  evidenceRequired: Array<"audio" | "photo" | "gps">;
+  options?: string[];
+  isHoneypotControl?: boolean;
+}
+
 export interface ProjectProtocol {
   audioRequired: boolean;
   minAudioSeconds: number;
@@ -101,6 +111,8 @@ export interface ProjectProtocol {
   fpicMethod: FpicMethod;
   honeypotRatePercent: number;
   dualVerifierOnHighRisk: boolean;
+  requiredDialect?: string;
+  modularQuestions?: ModularSurveyQuestion[];
 }
 
 export interface Project {
@@ -312,6 +324,8 @@ export interface CreateCampaignInput {
   fpicMethod: FpicMethod;
   honeypotRatePercent: number;
   summary: string;
+  requiredDialect?: string;
+  modularQuestions?: ModularSurveyQuestion[];
 }
 
 export interface SubmitFieldPacketInput {
@@ -325,4 +339,44 @@ export interface SubmitFieldPacketInput {
   photoLabel: string;
   fpicMethod: FpicMethod;
   simulateSpoof: boolean;
+  capturedGps?: {
+    lat: number;
+    lng: number;
+    accuracyMeters: number;
+    source: "DEVICE_GPS" | "TARGET_PARCEL";
+  };
+  recordedAudioMeta?: {
+    durationSeconds: number;
+    sampleRateHz: number;
+    source: "LIVE_MIC" | "SCRIPT_SAMPLE";
+  };
+  tabSwitchWarnings?: number;
+}
+
+export interface OfflineQueuedPacket {
+  queueId: string;
+  queuedAt: string;
+  payload: SubmitFieldPacketInput;
+  sha256Preview: string;
+  estimatedBytes: number;
+  regionLabel: string;
+}
+
+export interface SurveyBlueprint {
+  title: string;
+  category: UseCaseCategory;
+  regionId: RegionId;
+  requiredDialect: string;
+  targetSamples: number;
+  unitPayoutUsd: number;
+  verifierStipendUsd: number;
+  platformFeeUsd: number;
+  totalEscrowUsd: number;
+  estimatedSavingVsAgencyPercent: number;
+  gpsGeofenceRadiusMeters: number;
+  minAudioSeconds: number;
+  honeypotRatePercent: number;
+  summary: string;
+  questions: ModularSurveyQuestion[];
+  engine: "live-gemini" | "smart-local";
 }
