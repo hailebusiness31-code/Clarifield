@@ -91,11 +91,18 @@ export default function AgentAuditDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [closeAgentDrawer]);
 
-  const starterPrompts = [
-    `Full audit for ${agentDrawerPacketId}: SHA-256, risk & escrow`,
-    `Check Anti-Collusion & Honeypot status on EVD-MX-3302`,
-    `Calculate & release local escrow payout for ${agentDrawerPacketId}`,
-  ];
+  const starterPrompts =
+    samples.length > 0
+      ? [
+          `Full audit for ${agentDrawerPacketId || samples[0].id}: SHA-256, risk & escrow`,
+          `Check Anti-Collusion & Honeypot status on ${samples[0].id}`,
+          `Calculate & release local escrow payout for ${agentDrawerPacketId || samples[0].id}`,
+        ]
+      : [
+          "Explain Clarifield's 5-point verifier rubric and honeypot QA funnel",
+          "How should I structure a stratified quota & FPIC consent script for Nam Trà My?",
+          "Walk through escrow unit economics (Scout VND + Verifier stipend + 3.5% fee)",
+        ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,7 +174,7 @@ export default function AgentAuditDrawer() {
               Active Packet
             </span>
             <CustomDropdown
-              triggerLabel={agentDrawerPacketId}
+              triggerLabel={agentDrawerPacketId || "No live packets yet"}
               options={packetOptions}
               selectedId={agentDrawerPacketId}
               triggerClassName="min-h-[36px] border border-[#0C261C]/15 bg-white px-3 py-1 font-mono text-[11px] font-bold text-[#0C261C]"

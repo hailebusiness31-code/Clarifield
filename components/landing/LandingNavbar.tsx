@@ -9,11 +9,11 @@ import { ClarifieldLogo } from "@/components/brand/ClarifieldLogo";
 import { SNAPPY_EASE, SwapIcon } from "@/components/ui/interactive-primitives";
 
 const NAV_LINKS = [
-  { href: "#journey", label: "How it works" },
-  { href: "#architecture", label: "System" },
+  { href: "#journey", label: "10-step workflow" },
+  { href: "#architecture", label: "Standards" },
   { href: "/workspace/organization", label: "Organization", isRoute: true },
   { href: "/workspace/collector", label: "Field Scout", isRoute: true },
-  { href: "/workspace/verifier", label: "Validator", isRoute: true },
+  { href: "/workspace/verifier", label: "Verifier", isRoute: true },
 ] as const;
 
 export function LandingNavbar() {
@@ -46,7 +46,7 @@ export function LandingNavbar() {
       <header
         className={`fixed top-0 right-0 left-0 z-40 pt-[env(safe-area-inset-top)] transition-all duration-300 ${
           scrolled
-            ? "border-b border-[#0C261C]/12 bg-[#FAF7F0]/94 text-[#0C261C] backdrop-blur-md shadow-xs"
+            ? "border-b border-[#0C261C]/12 bg-[#FAF8F3]/94 text-[#0C261C] backdrop-blur-md shadow-xs"
             : "bg-gradient-to-b from-[#071A12]/72 via-[#071A12]/28 to-transparent text-[#FAF7F0]"
         }`}
       >
@@ -105,7 +105,7 @@ export function LandingNavbar() {
 
             <button
               type="button"
-              onClick={() => openAgentDrawer({ role: "verifier" })}
+              onClick={() => openAgentDrawer({ role: currentUser?.role ?? "verifier" })}
               className={`hidden min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors md:inline-flex cursor-pointer ${
                 scrolled
                   ? "border border-[#0C261C]/15 bg-white text-[#0C261C] hover:border-emerald-700"
@@ -175,7 +175,7 @@ export function LandingNavbar() {
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.24, ease: SNAPPY_EASE }}
-              className="overflow-hidden border-t border-[#0C261C]/12 bg-[#FAF7F0] text-[#0C261C] lg:hidden"
+              className="overflow-hidden border-t border-[#0C261C]/12 bg-[#FAF8F3] text-[#0C261C] lg:hidden"
             >
               <div className="flex flex-col gap-1 px-5 py-4">
                 {NAV_LINKS.map((item) =>
@@ -205,7 +205,7 @@ export function LandingNavbar() {
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
-                    openAgentDrawer({ role: "verifier" });
+                    openAgentDrawer({ role: currentUser?.role ?? "verifier" });
                   }}
                   className="mt-2 flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#0C261C] text-xs font-bold text-[#D4F257] cursor-pointer"
                 >

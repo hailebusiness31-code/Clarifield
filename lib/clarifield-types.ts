@@ -2,8 +2,10 @@ export type ClarifieldRole = "organization" | "collector" | "verifier";
 
 export type RegionId =
   | "nam-tra-my-vietnam"
-  | "cusco-peru"
   | "mekong-vietnam"
+  | "son-la-vietnam"
+  | "dak-lak-vietnam"
+  | "cusco-peru"
   | "rift-valley-kenya"
   | "assam-india"
   | "oaxaca-mexico";
@@ -39,6 +41,7 @@ export type VerificationStage =
   | "AI_TRIAGED"
   | "VERIFIER_REVIEW"
   | "CERTIFIED"
+  | "RECOLLECTION_REQUESTED"
   | "QUARANTINED";
 
 export type EscrowStatus =
@@ -47,6 +50,20 @@ export type EscrowStatus =
   | "AUDIT_PENDING"
   | "RELEASED"
   | "HELD_RISK_REVIEW";
+
+export type QuestionInputType =
+  | "SINGLE_CHOICE"
+  | "MULTI_CHOICE"
+  | "LIKERT_5"
+  | "NUMERIC"
+  | "OPEN_DIALECT"
+  | "PHOTO_PROOF";
+
+export type SamplingMethod =
+  | "STRATIFIED_QUOTA"
+  | "CLUSTER_RANDOM"
+  | "PURPOSIVE_KEY_INFORMANT"
+  | "PANEL_LONGITUDINAL";
 
 export interface RoleDescriptor {
   role: ClarifieldRole;
@@ -87,7 +104,6 @@ export interface FieldRegion {
   medianAccuracyMeters: number;
   languages: string[];
   terrainSummary: string;
-  /** Target globe camera angles [phi, theta] in radians for smooth focus */
   globeFocus: {
     phi: number;
     theta: number;
@@ -96,11 +112,38 @@ export interface FieldRegion {
 
 export interface ModularSurveyQuestion {
   id: string;
+  varName: string;
   prompt: string;
-  inputType: "SINGLE_CHOICE" | "LIKERT_5" | "NUMERIC" | "OPEN_DIALECT";
+  inputType: QuestionInputType;
+  required?: boolean;
   evidenceRequired: Array<"audio" | "photo" | "gps">;
   options?: string[];
+  unit?: string;
+  minVal?: number;
+  maxVal?: number;
+  skipCondition?: string;
   isHoneypotControl?: boolean;
+  expectedHoneypotAnswer?: string;
+}
+
+export interface SamplingDesign {
+  method: SamplingMethod;
+  strataQuotas: string;
+  inclusionCriteria: string;
+  exclusionCriteria: string;
+  irbProtocolCode: string;
+  fpicConsentScript: string;
+}
+
+export interface VerifierRubric {
+  protocolAdherence: number; // 1..5
+  dialectAuthenticity: number; // 1..5
+  spatialVisualProof: number; // 1..5
+  fpicCompliance: number; // 1..5
+  internalPlausibility: number; // 1..5
+  totalPercent: number; // 0..100
+  reviewerNotes: string;
+  reviewedAt: string;
 }
 
 export interface ProjectProtocol {
@@ -112,7 +155,9 @@ export interface ProjectProtocol {
   honeypotRatePercent: number;
   dualVerifierOnHighRisk: boolean;
   requiredDialect?: string;
+  minTrustScore?: number;
   modularQuestions?: ModularSurveyQuestion[];
+  samplingDesign?: SamplingDesign;
 }
 
 export interface Project {
@@ -123,7 +168,7 @@ export interface Project {
   sponsorHubId: ResearchHubId;
   regionId: RegionId;
   category: UseCaseCategory;
-  status: "ACTIVE" | "AUDITING" | "SETTLING" | "COMPLETED";
+  status: "DRAFT" | "ACTIVE" | "PAUSED" | "AUDITING" | "SETTLING" | "COMPLETED";
   targetSamples: number;
   verifiedSamples: number;
   pendingSamples: number;
@@ -141,11 +186,14 @@ export interface Project {
 
 export interface EvidenceAnswerItem {
   questionCode: string;
+  varName?: string;
   prompt: string;
   response: string;
+  numericValue?: number;
   dialectTerm?: string;
   translationNote?: string;
   isHoneypotControl?: boolean;
+  outOfBoundsWarning?: boolean;
 }
 
 export interface AudioEvidenceMetadata {
@@ -157,8 +205,9 @@ export interface AudioEvidenceMetadata {
   transcriptSnippet: string;
   englishGloss: string;
   semanticMatchScore: number;
-  /** Normalized 0..1 amplitude bars for deterministic waveform rendering */
   waveformPeaks: number[];
+  audioDataUrl?: string;
+  source?: "LIVE_MIC" | "AUDIO_FILE";
 }
 
 export interface PhotoEvidenceMetadata {
@@ -169,6 +218,10 @@ export interface PhotoEvidenceMetadata {
   illuminanceLux: number;
   visualVerificationTag: string;
   aspectRatio: "16:10" | "4:3";
+  dataUrl?: string;
+  fileName?: string;
+  fileSha256?: string;
+  fileSizeBytes?: number;
 }
 
 export interface GpsEvidence {
@@ -176,9 +229,11 @@ export interface GpsEvidence {
   lng: number;
   altitudeMeters: number;
   accuracyMeters: number;
+  distanceFromCenterMeters?: number;
   geofenceStatus: GeofenceStatus;
   zoneCode: string;
   capturedAt: string;
+  source?: "DEVICE_GPS" | "MANUAL_COORDS";
 }
 
 export interface FpicConsentRecord {
@@ -208,7 +263,6 @@ export interface HoneypotCheckResult {
 
 export interface RiskTriageResult {
   riskLevel: RiskLevel;
-  /** 0 (cleanest) to 100 (highest anomaly risk) */
   riskScore: number;
   aiPreAuditPassed: boolean;
   aiPreAuditSummary: string;
@@ -219,6 +273,10 @@ export interface RiskTriageResult {
     | "SINGLE_VERIFIER_FAST_TRACK"
     | "SPECIALIST_VERIFIER_REVIEW"
     | "DUAL_VERIFIER_QUARANTINE";
+  verifierRubric?: VerifierRubric;
+  remediationNote?: string;
+  respondentCode?: string;
+  respondentStratum?: string;
 }
 
 export interface EvidenceSample {
@@ -290,8 +348,6 @@ export interface GlobalUseCaseItem {
   impactStat: string;
 }
 
-export type StoryChapterIndex = 1 | 2 | 3 | 4;
-
 export type ToastTone = "emerald" | "citron" | "amber" | "rose" | "cyan";
 
 export interface ToastMessage {
@@ -301,56 +357,72 @@ export interface ToastMessage {
   tone: ToastTone;
 }
 
-export interface DemoUserSession {
+export interface AuthenticatedUser {
   id: string;
   name: string;
   email: string;
   role: ClarifieldRole;
   organization: string;
+  corridorId: RegionId;
+  dialectSpecialty: string;
   handle: string;
   avatarInitials: string;
-  mode: "persona" | "custom";
   signedInAt: string;
+}
+
+export interface ClarifieldUserAccount extends AuthenticatedUser {
+  passwordHash: string;
 }
 
 export interface CreateCampaignInput {
   title: string;
   regionId: RegionId;
   category: UseCaseCategory;
+  status?: "DRAFT" | "ACTIVE";
   targetSamples: number;
   unitPayoutUsd: number;
   minAudioSeconds: number;
   gpsGeofenceRadiusMeters: number;
   fpicMethod: FpicMethod;
   honeypotRatePercent: number;
+  minTrustScore?: number;
   summary: string;
   requiredDialect?: string;
-  modularQuestions?: ModularSurveyQuestion[];
+  modularQuestions: ModularSurveyQuestion[];
+  samplingDesign?: SamplingDesign;
 }
 
 export interface SubmitFieldPacketInput {
   projectId: string;
-  questionPrompt: string;
-  answerText: string;
+  respondentCode: string;
+  respondentStratum: string;
+  answers: EvidenceAnswerItem[];
   dialectTerm?: string;
   audioTranscript: string;
   englishGloss: string;
-  audioDurationSeconds: number;
-  photoLabel: string;
+  audioMeta: {
+    durationSeconds: number;
+    sampleRateHz: number;
+    waveformPeaks: number[];
+    audioDataUrl?: string;
+    source: "LIVE_MIC" | "AUDIO_FILE";
+  };
+  photoMeta: {
+    label: string;
+    dataUrl?: string;
+    fileName?: string;
+    fileSha256?: string;
+    fileSizeBytes?: number;
+  };
   fpicMethod: FpicMethod;
-  simulateSpoof: boolean;
-  capturedGps?: {
+  capturedGps: {
     lat: number;
     lng: number;
     accuracyMeters: number;
-    source: "DEVICE_GPS" | "TARGET_PARCEL";
-  };
-  recordedAudioMeta?: {
-    durationSeconds: number;
-    sampleRateHz: number;
-    source: "LIVE_MIC" | "SCRIPT_SAMPLE";
+    source: "DEVICE_GPS" | "MANUAL_COORDS";
   };
   tabSwitchWarnings?: number;
+  replacesSampleId?: string;
 }
 
 export interface OfflineQueuedPacket {
@@ -360,6 +432,7 @@ export interface OfflineQueuedPacket {
   sha256Preview: string;
   estimatedBytes: number;
   regionLabel: string;
+  projectCode: string;
 }
 
 export interface SurveyBlueprint {
@@ -378,5 +451,14 @@ export interface SurveyBlueprint {
   honeypotRatePercent: number;
   summary: string;
   questions: ModularSurveyQuestion[];
+  samplingDesign: SamplingDesign;
   engine: "live-gemini" | "smart-local";
+}
+
+export interface WalletWithdrawalReceipt {
+  id: string;
+  amountVnd: number;
+  destination: string;
+  createdAt: string;
+  referenceHash: string;
 }

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Flame, LocateFixed, MapPin } from "lucide-react";
 import { FIELD_REGIONS, getRegionById } from "@/lib/clarifield-seed";
-import type { EvidenceSample, RegionId } from "@/lib/clarifield-types";
+import type { EvidenceSample, Project, RegionId } from "@/lib/clarifield-types";
 import { useClarifield } from "@/lib/clarifield-context";
 
 type FocusId = "global" | RegionId;
@@ -33,8 +33,10 @@ function projectLocal(
 
 export default function GeoHeatmapPanel({
   samples,
+  projects = [],
 }: {
   samples: EvidenceSample[];
+  projects?: Project[];
 }) {
   const { setExpandedSampleId } = useClarifield();
   const [focus, setFocus] = useState<FocusId>("global");
@@ -219,21 +221,38 @@ export default function GeoHeatmapPanel({
             />
           ) : null}
 
-          {/* Global corridor geofence halos */}
+          {/* Global corridor geofence halos & live project targets */}
           {showGeofence && focus === "global"
             ? FIELD_REGIONS.map((r) => {
                 const pt = projectGlobal(r.coordinates[0], r.coordinates[1]);
+                const hasLiveStudy = projects.some(
+                  (p) => p.regionId === r.id && p.status === "ACTIVE"
+                );
                 return (
-                  <circle
-                    key={`gf-${r.id}`}
-                    cx={pt.x}
-                    cy={pt.y}
-                    r="20"
-                    fill="none"
-                    stroke="rgba(110,231,238,0.4)"
-                    strokeWidth="1.2"
-                    strokeDasharray="3 3"
-                  />
+                  <g key={`gf-${r.id}`}>
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={hasLiveStudy ? "24" : "16"}
+                      fill={hasLiveStudy ? "rgba(212,242,87,0.14)" : "none"}
+                      stroke={hasLiveStudy ? "#D4F257" : "rgba(110,231,238,0.32)"}
+                      strokeWidth={hasLiveStudy ? "1.8" : "1"}
+                      strokeDasharray={hasLiveStudy ? undefined : "3 3"}
+                    />
+                    {hasLiveStudy ? (
+                      <text
+                        x={pt.x}
+                        y={pt.y + 34}
+                        textAnchor="middle"
+                        fill="#D4F257"
+                        fontSize="9"
+                        fontFamily="monospace"
+                        fontWeight="700"
+                      >
+                        LIVE
+                      </text>
+                    ) : null}
+                  </g>
                 );
               })
             : null}
@@ -325,7 +344,9 @@ export default function GeoHeatmapPanel({
           </div>
           <span className="inline-flex items-center gap-1 font-mono text-[10px] text-white/60">
             <LocateFixed className="h-3 w-3" aria-hidden="true" />
-            Click any pin to inspect 6-part proof
+            {samples.length > 0
+              ? "Click any pin to inspect 6-part proof"
+              : "Target corridor halos light up LIVE as studies publish"}
           </span>
         </div>
       </div>

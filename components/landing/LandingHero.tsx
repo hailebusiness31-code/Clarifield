@@ -1,30 +1,31 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { NETWORK_TRACTION_STATS } from "@/lib/clarifield-seed";
 import { useClarifield } from "@/lib/clarifield-context";
 import {
   EXPO_EASE,
   KineticActionButton,
+  NumberPopIn,
   SNAPPY_EASE,
   TextReveal,
 } from "@/components/ui/interactive-primitives";
 
 export function LandingHero() {
-  const { openAuthModal } = useClarifield();
+  const { currentUser, openAuthModal } = useClarifield();
 
   return (
     <section
       id="top-hero"
-      className="relative flex min-h-[92svh] w-full flex-col justify-end overflow-hidden bg-[#0A2017] text-[#FAF7F0]"
+      className="relative flex min-h-[95svh] w-full flex-col justify-end overflow-hidden bg-[#0A2017] text-[#FAF7F0]"
     >
       {/* Full-bleed Nature Photography Backdrop (Vietnam Central Highlands) */}
       <motion.div
         initial={{ scale: 1.07 }}
         animate={{ scale: 1 }}
-        transition={{ duration: 1.3, ease: EXPO_EASE }}
+        transition={{ duration: 1.35, ease: EXPO_EASE }}
         className="pointer-events-none absolute inset-0"
       >
         <Image
@@ -37,18 +38,18 @@ export function LandingHero() {
         />
       </motion.div>
 
-      {/* Warm natural forest-to-amber sunrise atmospheric gradient scrim */}
+      {/* Atmospheric forest-to-dawn scrim for crisp editorial legibility */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071A12]/92 via-[#092117]/48 to-[#0B2318]/45"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061811]/95 via-[#092117]/48 to-[#0B2318]/44"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071A12]/82 via-[#071A12]/38 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061811]/86 via-[#071A12]/42 to-transparent"
       />
 
-      {/* Open, un-boxed editorial typography */}
-      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-5 pt-32 pb-14 sm:px-8 sm:pb-20">
+      {/* Open, zero-box editorial hero composition */}
+      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-5 pt-32 pb-12 sm:px-8 sm:pb-16">
         <div className="max-w-3xl">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -56,13 +57,13 @@ export function LandingHero() {
             transition={{ duration: 0.6, ease: SNAPPY_EASE }}
             className="font-editorial text-xl italic text-[#F4D37E] sm:text-2xl"
           >
-            Built for places where roads end and real data begins.
+            Primary field evidence, designed for rigorous researchers.
           </motion.p>
 
-          <h1 className="font-display mt-4 text-4xl font-extrabold leading-[1.04] tracking-tight text-[#FAF7F0] sm:text-6xl lg:text-[72px]">
-            <TextReveal>Hear communities</TextReveal>
+          <h1 className="font-display mt-4 text-4xl font-extrabold leading-[1.03] tracking-tight text-[#FAF7F0] sm:text-6xl lg:text-[74px]">
+            <TextReveal>From study design</TextReveal>
             <span className="font-editorial mt-1 block font-normal italic text-[#D4F257]">
-              <TextReveal delay={0.1}>in their own voice.</TextReveal>
+              <TextReveal delay={0.1}>to verified ground truth.</TextReveal>
             </span>
           </h1>
 
@@ -72,10 +73,10 @@ export function LandingHero() {
             transition={{ duration: 0.65, delay: 0.22, ease: SNAPPY_EASE }}
             className="mt-6 max-w-2xl text-[17px] leading-[1.68] text-[#FAF7F0]/92 sm:text-[19px]"
           >
-            Clarifield connects research teams directly with local gatekeepers
-            in remote highlands and deltas. Capture offline with voice, photo,
-            and GPS proof—cross-validated by dialect peers and paid straight
-            through escrow.
+            Define sampling quotas, build multi-type questionnaires with built-in
+            honeypots, and dispatch directly to vetted community scouts across
+            Vietnam. Every observation returns with voice, photo, GPS, and FPIC
+            consent—audited blind before escrow pays out.
           </motion.p>
 
           <motion.div
@@ -93,55 +94,65 @@ export function LandingHero() {
               icon={<ArrowDown className="h-4 w-4" aria-hidden="true" />}
               className="min-h-[54px] bg-[#D4F257] px-7 text-sm font-extrabold text-[#0C261C] shadow-lg"
             >
-              Read how it works
+              Walk through all 10 steps
             </KineticActionButton>
 
             <button
               type="button"
-              onClick={() => openAuthModal("organization")}
-              className="inline-flex min-h-[54px] items-center gap-2 rounded-full border border-[#FAF7F0]/45 bg-[#0C261C]/35 px-6 text-sm font-semibold text-[#FAF7F0] backdrop-blur-sm transition-colors hover:border-[#FAF7F0] hover:bg-[#FAF7F0] hover:text-[#0C261C] cursor-pointer"
+              onClick={() => openAuthModal(currentUser?.role ?? "organization")}
+              className="inline-flex min-h-[54px] items-center gap-2 rounded-full border border-[#FAF7F0]/50 bg-[#0C261C]/30 px-6 text-sm font-semibold text-[#FAF7F0] backdrop-blur-sm transition-colors hover:border-[#FAF7F0] hover:bg-[#FAF7F0] hover:text-[#0C261C] cursor-pointer"
             >
-              <span>Try live workspace</span>
+              <span>
+                {currentUser ? "Open your workspace" : "Sign in to launch a study"}
+              </span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </motion.div>
         </div>
 
-        {/* Clean borderless typographic facts row (zero boxes) */}
+        {/* Borderless Network Traction Strip (15 / 100 / 20) */}
         <motion.dl
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.46, ease: SNAPPY_EASE }}
-          className="mt-14 grid max-w-4xl grid-cols-1 gap-6 border-t border-[#FAF7F0]/22 pt-7 sm:grid-cols-3 sm:gap-8"
+          transition={{ duration: 0.65, delay: 0.44, ease: SNAPPY_EASE }}
+          className="mt-14 grid max-w-5xl grid-cols-1 gap-7 border-t border-[#FAF7F0]/24 pt-7 sm:grid-cols-3 sm:gap-10"
         >
-          <div>
-            <dt className="text-xs font-medium text-[#FAF7F0]/70">
-              Middleman travel overhead cut
-            </dt>
-            <dd className="font-display mt-1 text-2xl font-extrabold text-[#D4F257] sm:text-3xl">
-              30–40%
+          <div className="space-y-1">
+            <dd className="font-display text-4xl font-extrabold tracking-tight text-[#D4F257] sm:text-5xl">
+              <NumberPopIn value={NETWORK_TRACTION_STATS.researchOrganizations} />
             </dd>
+            <dt className="text-sm font-bold text-[#FAF7F0]">
+              Research Organizations
+            </dt>
+            <p className="text-xs leading-relaxed text-[#FAF7F0]/72">
+              Universities, policy labs &amp; ESG teams commissioning primary
+              studies
+            </p>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-[#FAF7F0]/70">
-              Capture where cell signal drops
-            </dt>
-            <dd className="font-display mt-1 text-2xl font-extrabold text-[#FAF7F0] sm:text-3xl">
-              Offline-first
+
+          <div className="space-y-1">
+            <dd className="font-display text-4xl font-extrabold tracking-tight text-[#FAF7F0] sm:text-5xl">
+              <NumberPopIn value={NETWORK_TRACTION_STATS.vietnamScouts} />
             </dd>
+            <dt className="text-sm font-bold text-[#FAF7F0]">
+              Local Scouts across Vietnam
+            </dt>
+            <p className="text-xs leading-relaxed text-[#FAF7F0]/72">
+              Sơn La, Nam Trà My, Đắk Lắk &amp; Mekong Delta community
+              gatekeepers
+            </p>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-[#FAF7F0]/70">
-              Pilot highland corridor
-            </dt>
-            <dd className="mt-1">
-              <Link
-                href="/workspace/collector"
-                className="font-display inline-flex items-center gap-1 text-2xl font-extrabold text-[#7CECC5] transition-colors hover:text-[#D4F257] sm:text-3xl"
-              >
-                Nam Trà My
-              </Link>
+
+          <div className="space-y-1">
+            <dd className="font-display text-4xl font-extrabold tracking-tight text-[#7CECC5] sm:text-5xl">
+              <NumberPopIn value={NETWORK_TRACTION_STATS.independentVerifiers} />
             </dd>
+            <dt className="text-sm font-bold text-[#FAF7F0]">
+              Independent Verifiers
+            </dt>
+            <p className="text-xs leading-relaxed text-[#FAF7F0]/72">
+              Dialect &amp; methodology specialists auditing every packet blind
+            </p>
           </div>
         </motion.dl>
       </div>

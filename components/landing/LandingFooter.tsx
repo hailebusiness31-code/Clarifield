@@ -13,9 +13,9 @@ export function LandingFooter() {
           <div className="space-y-3">
             <ClarifieldLogo variant="light" size="lg" />
             <p className="max-w-md text-sm leading-relaxed text-[#FAF7F0]/72">
-              Field verification infrastructure connecting research institutions,
-              local gatekeepers, and dialect validators across Vietnam and
-              emerging markets.
+              Connecting 15 research organizations, 100 local scouts across
+              Vietnam, and 20 independent verifiers with cryptographic field
+              provenance and instant VND escrow.
             </p>
           </div>
 
@@ -41,7 +41,7 @@ export function LandingFooter() {
 
         <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#FAF7F0]/58 sm:flex-row">
           <span>
-            Nam Trà My · Mekong Delta · Cusco · Rift Valley · Assam · Oaxaca
+            Sơn La · Nam Trà My · Đắk Lắk · Mekong Delta
           </span>
           <span>© 2026 Clarifield. Built for verifiable ground truth.</span>
         </div>

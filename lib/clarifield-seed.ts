@@ -168,6 +168,46 @@ export const FIELD_REGIONS: FieldRegion[] = [
     },
   },
   {
+    id: "son-la-vietnam",
+    name: "Sơn La Uplands",
+    subRegion: "Mộc Châu & Thuận Châu Agro-Ecology Belt",
+    country: "Vietnam",
+    countryCode: "VN",
+    coordinates: [21.3256, 103.9188],
+    connectedHubIds: ["singapore", "geneva"],
+    localCurrency: "VND",
+    fxPerUsd: 25420,
+    activeCollectors: 28,
+    verifiedSamples: 0,
+    medianAccuracyMeters: 3.8,
+    languages: ["Thái", "H'Mông", "Northern Vietnamese"],
+    terrainSummary: "High-slope tea, plum orchards & watershed erosion monitoring",
+    globeFocus: {
+      phi: -0.24,
+      theta: 0.34,
+    },
+  },
+  {
+    id: "dak-lak-vietnam",
+    name: "Đắk Lắk Highlands",
+    subRegion: "Cư M'gar & Krông Ana Coffee/Forest Belt",
+    country: "Vietnam",
+    countryCode: "VN",
+    coordinates: [12.6667, 108.05],
+    connectedHubIds: ["singapore", "new-york"],
+    localCurrency: "VND",
+    fxPerUsd: 25420,
+    activeCollectors: 30,
+    verifiedSamples: 0,
+    medianAccuracyMeters: 3.2,
+    languages: ["Ê Đê", "Central Highland Vietnamese"],
+    terrainSummary: "Regenerative Robusta canopies, irrigation wells & EUDR plot boundaries",
+    globeFocus: {
+      phi: -0.31,
+      theta: 0.21,
+    },
+  },
+  {
     id: "rift-valley-kenya",
     name: "Rift Valley",
     subRegion: "Nakuru, Eldoret & Baringo Watersheds",
@@ -263,6 +303,7 @@ export const SEED_PROJECTS: Project[] = [
       modularQuestions: [
         {
           id: "Q-NTM-01",
+          varName: "road_access_status",
           prompt: "Current road passability from Trà Dơn junction to hamlet (nóc)",
           inputType: "SINGLE_CHOICE",
           evidenceRequired: ["photo", "gps"],
@@ -270,12 +311,14 @@ export const SEED_PROJECTS: Project[] = [
         },
         {
           id: "Q-NTM-02",
+          varName: "cinnamon_drying_loss_note",
           prompt: "Household cinnamon & sâm cau post-harvest drying loss this season",
           inputType: "OPEN_DIALECT",
           evidenceRequired: ["audio", "photo"],
         },
         {
           id: "Q-NTM-HP",
+          varName: "hp_rain_access_route",
           prompt: "Control check: Confirm local market access route status during heavy rain",
           inputType: "SINGLE_CHOICE",
           evidenceRequired: ["gps"],
@@ -1336,3 +1379,263 @@ export function getProjectById(id: string): Project {
   const found = SEED_PROJECTS.find((project) => project.id === id);
   return found ?? SEED_PROJECTS[0];
 }
+
+export const VIETNAM_CORRIDORS: FieldRegion[] = FIELD_REGIONS.filter(
+  (r) => r.countryCode === "VN"
+);
+
+export const NETWORK_TRACTION_STATS = {
+  researchOrganizations: 15,
+  vietnamScouts: 100,
+  independentVerifiers: 20,
+} as const;
+
+export interface ResearchProtocolTemplate {
+  id: string;
+  label: string;
+  regionId: RegionId;
+  category: Project["category"];
+  title: string;
+  summary: string;
+  requiredDialect: string;
+  targetSamples: number;
+  unitPayoutUsd: number;
+  gpsGeofenceRadiusMeters: number;
+  minAudioSeconds: number;
+  honeypotRatePercent: number;
+  minTrustScore: number;
+  samplingDesign: NonNullable<Project["protocol"]["samplingDesign"]>;
+  modularQuestions: NonNullable<Project["protocol"]["modularQuestions"]>;
+}
+
+/**
+ * Editable starting protocol templates for Research Organizations.
+ * Never pre-loaded into live workspaces or Supabase automatically.
+ */
+export const RESEARCH_BLUEPRINT_TEMPLATES: ResearchProtocolTemplate[] = [
+  {
+    id: "tpl-nam-tra-my-livelihood",
+    label: "Nam Trà My · Landslide & Cinnamon Livelihood Study",
+    regionId: "nam-tra-my-vietnam",
+    category: "Academic/NGO M&E",
+    title: "Trà Dơn & Trà Leng Landslide Access, Cinnamon Drying Loss & Trader Reach",
+    summary:
+      "Measure monsoon road-cut severity, post-harvest cinnamon drying losses, and household infrastructure priorities with dialect voice testimony and geo-tagged site evidence.",
+    requiredDialect: "Quảng Nam Highland / Ca Dong",
+    targetSamples: 120,
+    unitPayoutUsd: 14,
+    gpsGeofenceRadiusMeters: 250,
+    minAudioSeconds: 20,
+    honeypotRatePercent: 10,
+    minTrustScore: 70,
+    samplingDesign: {
+      method: "STRATIFIED_QUOTA",
+      strataQuotas:
+        "60 Trà Dơn households + 60 Trà Leng households; at least 40% female-headed farming plots and 30% remote ridge hamlets (nóc > 2km from commune road).",
+      inclusionCriteria:
+        "Adult resident (≥18) cultivating cinnamon or medicinal herbs for ≥2 seasons with direct sale experience in the last 12 months.",
+      exclusionCriteria:
+        "Commercial lowland intermediaries, households refusing spoken FPIC consent, or observations captured outside commune perimeter.",
+      irbProtocolCode: "IRB-VN-2026-041",
+      fpicConsentScript:
+        "Tôi đang thực hiện khảo sát nghiên cứu độc lập về đường sá và sinh kế quế. Ghi âm và tọa độ chỉ dùng ẩn danh cho nghiên cứu; anh/chị có thể dừng bất cứ lúc nào và vẫn giữ quyền rút dữ liệu trong 90 ngày.",
+    },
+    modularQuestions: [
+      {
+        id: "Q1",
+        varName: "road_access_tier",
+        prompt: "Current road passability from commune center to household hamlet (nóc)",
+        inputType: "SINGLE_CHOICE",
+        required: true,
+        evidenceRequired: ["photo", "gps"],
+        options: [
+          "Light truck passable",
+          "Motorbike passable",
+          "Foot trail only (landslide)",
+          "Cut off by swollen stream",
+        ],
+      },
+      {
+        id: "Q2",
+        varName: "cinnamon_drying_loss_pct",
+        prompt: "Estimated share of harvested cinnamon bark lost or molded during drying",
+        inputType: "NUMERIC",
+        required: true,
+        evidenceRequired: ["photo"],
+        unit: "%",
+        minVal: 0,
+        maxVal: 100,
+        skipCondition: "Ask if household harvested cinnamon in the past 12 months",
+      },
+      {
+        id: "Q3",
+        varName: "infrastructure_urgency",
+        prompt: "How severely do stream crossings delay trader pickup during rain?",
+        inputType: "LIKERT_5",
+        required: true,
+        evidenceRequired: [],
+        options: ["1 - None", "2 - Mild", "3 - Moderate", "4 - Severe", "5 - Cut off"],
+      },
+      {
+        id: "Q4",
+        varName: "elder_voice_testimony",
+        prompt: "Record respondent's spoken priority in local dialect (20–45s)",
+        inputType: "OPEN_DIALECT",
+        required: true,
+        evidenceRequired: ["audio", "gps"],
+      },
+      {
+        id: "Q-HP",
+        varName: "hp_cold_chain_check",
+        prompt: "Control check: Does a daily refrigerated sea-container truck reach this ridge hamlet?",
+        inputType: "SINGLE_CHOICE",
+        required: true,
+        evidenceRequired: ["gps"],
+        options: [
+          "No — steep mountain trail only",
+          "Yes — daily sea-container port truck",
+        ],
+        isHoneypotControl: true,
+        expectedHoneypotAnswer: "No — steep mountain trail only",
+      },
+    ],
+  },
+  {
+    id: "tpl-dak-lak-eudr",
+    label: "Đắk Lắk · Regenerative Coffee & EUDR Plot Verification",
+    regionId: "dak-lak-vietnam",
+    category: "Climate/ESG MRV",
+    title: "Cư M'gar Coffee Canopy Shade, Water Table & Deforestation-Free Baseline",
+    summary:
+      "Collect plot-level shade tree density, well depth, and smallholder agronomic records compliant with EU Deforestation Regulation (EUDR) audit trails.",
+    requiredDialect: "Ê Đê / Central Highland Vietnamese",
+    targetSamples: 200,
+    unitPayoutUsd: 16,
+    gpsGeofenceRadiusMeters: 120,
+    minAudioSeconds: 18,
+    honeypotRatePercent: 10,
+    minTrustScore: 75,
+    samplingDesign: {
+      method: "CLUSTER_RANDOM",
+      strataQuotas:
+        "10 commune clusters × 20 coffee plots; balance intercropped pepper/durian vs monoculture Robusta plots.",
+      inclusionCriteria:
+        "Registered smallholder coffee plot ≥0.3 ha continuously cultivated prior to Dec 2020.",
+      exclusionCriteria:
+        "Plots without landowner/operator verbal consent or GPS horizontal accuracy worse than ±15m.",
+      irbProtocolCode: "MRV-EUDR-2026-12",
+      fpicConsentScript:
+        "Khảo sát này xác minh bóng che cây cà phê và mực nước giếng phục vụ báo cáo bền vững. Dữ liệu tọa độ thửa đất được mã hóa bảo mật và cần sự đồng thuận tự nguyện của hộ.",
+    },
+    modularQuestions: [
+      {
+        id: "Q1",
+        varName: "intercrop_species",
+        prompt: "Select all shade or intercrop species currently planted inside plot",
+        inputType: "MULTI_CHOICE",
+        required: true,
+        evidenceRequired: ["photo"],
+        options: ["Black pepper", "Durian", "Avocado", "Macadamia", "None (monoculture)"],
+      },
+      {
+        id: "Q2",
+        varName: "dry_season_well_depth_m",
+        prompt: "Measured irrigation well depth at peak dry season",
+        inputType: "NUMERIC",
+        required: true,
+        evidenceRequired: ["gps"],
+        unit: "meters",
+        minVal: 2,
+        maxVal: 180,
+      },
+      {
+        id: "Q3",
+        varName: "canopy_photo_evidence",
+        prompt: "Capture wide photo of coffee canopy & plot boundary marker",
+        inputType: "PHOTO_PROOF",
+        required: true,
+        evidenceRequired: ["photo", "gps"],
+      },
+      {
+        id: "Q-HP",
+        varName: "hp_harvest_season",
+        prompt: "Control check: Which months represent peak Robusta harvest in Đắk Lắk?",
+        inputType: "SINGLE_CHOICE",
+        required: true,
+        evidenceRequired: [],
+        options: ["October – January", "May – June only"],
+        isHoneypotControl: true,
+        expectedHoneypotAnswer: "October – January",
+      },
+    ],
+  },
+  {
+    id: "tpl-mekong-salinity",
+    label: "Mekong Delta · Tidal Salinity & Mangrove Survival MRV",
+    regionId: "mekong-vietnam",
+    category: "Climate/ESG MRV",
+    title: "Sóc Trăng & Cần Thơ Estuarine Salinity Intrusion & Sapling Audit",
+    summary:
+      "Validate real-time canal salinity measurements, rice-shrimp switching thresholds, and mangrove restoration survival with geo-tagged instrument photos.",
+    requiredDialect: "Vietnamese (Southern) / Khmer Krom",
+    targetSamples: 150,
+    unitPayoutUsd: 12,
+    gpsGeofenceRadiusMeters: 150,
+    minAudioSeconds: 15,
+    honeypotRatePercent: 10,
+    minTrustScore: 70,
+    samplingDesign: {
+      method: "PANEL_LONGITUDINAL",
+      strataQuotas:
+        "75 sluice-gate monitoring stations + 75 rice-shrimp border households surveyed at high tide.",
+      inclusionCriteria:
+        "Reading taken within ±60 min of local tidal peak with refractometer/meter visible in photo.",
+      exclusionCriteria:
+        "Indoor readings or missing instrument scale photo.",
+      irbProtocolCode: "MRV-MK-2026-09",
+      fpicConsentScript:
+        "Thông tin độ mặn và mô hình lúa–tôm giúp cảnh báo xâm nhập mặn cho địa phương. Mọi dữ liệu cá nhân được ẩn danh trước khi chia sẻ cho nhóm nghiên cứu.",
+    },
+    modularQuestions: [
+      {
+        id: "Q1",
+        varName: "canal_salinity_ppt",
+        prompt: "Refractometer or salinity meter reading at canal intake",
+        inputType: "NUMERIC",
+        required: true,
+        evidenceRequired: ["photo", "gps"],
+        unit: "ppt",
+        minVal: 0,
+        maxVal: 45,
+      },
+      {
+        id: "Q2",
+        varName: "crop_switch_intent",
+        prompt: "Likelihood of shifting rice plot to shrimp/salt-tolerant crop next season",
+        inputType: "LIKERT_5",
+        required: true,
+        evidenceRequired: ["audio"],
+        options: ["1 - Very unlikely", "2 - Unlikely", "3 - Uncertain", "4 - Likely", "5 - Confirmed"],
+      },
+      {
+        id: "Q3",
+        varName: "farmer_adaptation_audio",
+        prompt: "Spoken note explaining water storage or sluice scheduling",
+        inputType: "OPEN_DIALECT",
+        required: true,
+        evidenceRequired: ["audio"],
+      },
+      {
+        id: "Q-HP",
+        varName: "hp_highland_elevation",
+        prompt: "Control check: What is the approximate elevation of Mekong sluice plots?",
+        inputType: "SINGLE_CHOICE",
+        required: true,
+        evidenceRequired: [],
+        options: ["Near sea level (< 10m)", "Above 2,000m alpine peak"],
+        isHoneypotControl: true,
+        expectedHoneypotAnswer: "Near sea level (< 10m)",
+      },
+    ],
+  },
+];

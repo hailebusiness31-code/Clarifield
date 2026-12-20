@@ -1,79 +1,93 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { NETWORK_TRACTION_STATS } from "@/lib/clarifield-seed";
+import { useClarifield } from "@/lib/clarifield-context";
 
-const SPECS = [
+const STANDARDS = [
   {
-    title: "Profile & IRB Verification",
+    title: "Sampling & Strata Integrity",
     detail:
-      "Organizations verify credentials and ethics approvals; scouts declare residence, dialect fluency, and device specs.",
+      "Every study encodes its sampling frame (Stratified Quota, Cluster Random, Purposive, or Panel), inclusion/exclusion rules, and IRB code before dispatch.",
   },
   {
-    title: "Dual Competency Exam",
+    title: "Dynamic Stata / R Variable Schema",
     detail:
-      "Ethics/FPIC quiz, mic & GPS hardware check, regional dialect comprehension, and tab-leave monitoring.",
+      "Researchers assign snake_case varName identifiers, numeric min/max plausibility guards, skip logic, and hidden honeypot control benchmarks to every instrument.",
   },
   {
-    title: "Smart Geofence Matching",
+    title: "Mandatory FPIC Ethics Gate",
     detail:
-      "Assigns Field Scout mode inside target zones and anonymized Data Validator mode outside.",
+      "Field Scouts cannot unlock Q1 until respondent consent is recorded with a local-language script, witness token, and 90-day revocation window.",
   },
   {
-    title: "Offline Modular Capture",
+    title: "Hardware Proof & Offline Vault",
     detail:
-      "Structured answers, voice recordings, site photos, and GPS saved locally and auto-synced when back online.",
+      "Live microphone recordings, raw image file SHA-256 checksums, and Haversine GNSS geofence checks seal offline and sync automatically when signal returns.",
   },
   {
-    title: "Real-Time Geo-Heatmap",
+    title: "Blind 5-Point Verifier Rubric",
     detail:
-      "Live coverage density, parcel geofences, and instant flags for borderline or out-of-zone samples.",
+      "Independent dialect specialists score protocol adherence, dialect authenticity, spatial/visual proof, FPIC ethics, and internal plausibility—able to approve, request re-collection, or freeze escrow.",
   },
   {
-    title: "Cross-Validation & Anti-Fraud",
+    title: "Transparent VND Escrow & Exports",
     detail:
-      "Anonymized audio review paired with IP subnet overlap, velocity math, and embedded honeypot controls.",
-  },
-  {
-    title: "Escrow Payout & Exports",
-    detail:
-      "Automatic local-currency disbursement on approval, plus CSV, JSON, and complete ZIP evidence bundles.",
+      "Unit bounties lock in escrow upfront, disburse in VND instantly upon approval, and export cleanly as wide-format CSV, Methodology Codebook (.MD), JSON, or ZIP Evidence Pack.",
   },
 ] as const;
 
 export function SystemArchitectureSection() {
+  const { openAuthModal } = useClarifield();
+
   return (
     <section
       id="architecture"
-      className="bg-[#FAF7F0] py-20 text-[#0C261C] sm:py-28"
+      className="bg-[#FAF8F3] py-20 text-[#0C261C] sm:py-28"
     >
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
-        <div className="flex flex-col justify-between gap-6 border-b border-[#0C261C]/15 pb-8 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-8 border-b border-[#0C261C]/16 pb-10 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wide text-[#0D7A5F]">
-              System overview
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0D7A5F]">
+              Vietnam Field Network &amp; Standards
             </p>
             <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
-              Seven capabilities, one honest pipeline.
+              Built like a research lab, not a survey form.
             </h2>
+            <p className="mt-4 text-[16px] leading-relaxed text-[#0C261C]/72">
+              Serving{" "}
+              <strong className="text-[#0C261C]">
+                {NETWORK_TRACTION_STATS.researchOrganizations} research organizations
+              </strong>
+              ,{" "}
+              <strong className="text-[#0C261C]">
+                {NETWORK_TRACTION_STATS.vietnamScouts} local scouts across Vietnam
+              </strong>
+              , and{" "}
+              <strong className="text-[#0C261C]">
+                {NETWORK_TRACTION_STATS.independentVerifiers} independent verifiers
+              </strong>{" "}
+              with end-to-end cryptographic accountability.
+            </p>
           </div>
-          <Link
-            href="/workspace/organization"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-[#0C261C] px-6 text-sm font-bold text-[#D4F257] transition-transform hover:-translate-y-0.5"
+          <button
+            type="button"
+            onClick={() => openAuthModal("organization")}
+            className="inline-flex min-h-[50px] shrink-0 items-center gap-2 rounded-full bg-[#0C261C] px-7 text-sm font-bold text-[#D4F257] transition-transform hover:-translate-y-0.5 cursor-pointer"
           >
-            <span>Open live platform</span>
+            <span>Sign in to start a study</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </button>
         </div>
 
-        {/* Clean open typographic ledger (zero heavy boxes) */}
+        {/* Open hairline typographic ledger — zero heavy boxes */}
         <ol className="divide-y divide-[#0C261C]/12">
-          {SPECS.map((item, idx) => (
+          {STANDARDS.map((item, idx) => (
             <li
               key={item.title}
               className="grid gap-2 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6"
             >
-              <span className="font-mono text-xs text-[#0D7A5F] sm:col-span-1">
+              <span className="font-mono text-xs font-semibold text-[#0D7A5F] sm:col-span-1">
                 0{idx + 1}
               </span>
               <h3 className="font-display text-lg font-bold text-[#0C261C] sm:col-span-4">
