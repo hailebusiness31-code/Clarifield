@@ -80,7 +80,7 @@ export function AiSurveyArchitectPanel({
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D7A5F]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>AI Research Instrument Architect</span>
+            <span>AI Survey Maker</span>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-[#0C261C]/72">
             State your hypothesis or field goal. Clarifield drafts sampling
@@ -275,13 +275,13 @@ export function AiSurveyArchitectPanel({
                     <span className="text-[#0C261C]/50">{q.inputType}</span>
                     {q.inputType === "NUMERIC" && q.unit ? (
                       <span className="text-[#0C261C]/65">
-                        [{q.minVal ?? 0}–{q.maxVal ?? "∞"} {q.unit}]
+                        [{q.minVal ?? 0} to {q.maxVal ?? "∞"} {q.unit}]
                       </span>
                     ) : null}
                     {q.isHoneypotControl ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                         <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-                        Honeypot Control
+                        Check Question
                       </span>
                     ) : null}
                   </div>

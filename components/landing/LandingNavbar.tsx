@@ -9,11 +9,11 @@ import { ClarifieldLogo } from "@/components/brand/ClarifieldLogo";
 import { SNAPPY_EASE, SwapIcon } from "@/components/ui/interactive-primitives";
 
 const NAV_LINKS = [
-  { href: "#journey", label: "10-step workflow" },
-  { href: "#architecture", label: "Standards" },
-  { href: "/workspace/organization", label: "Organization", isRoute: true },
+  { href: "#journey", label: "How It Works" },
+  { href: "#architecture", label: "Proof & Data" },
+  { href: "/workspace/organization", label: "Research Team", isRoute: true },
   { href: "/workspace/collector", label: "Field Scout", isRoute: true },
-  { href: "/workspace/verifier", label: "Verifier", isRoute: true },
+  { href: "/workspace/verifier", label: "Reviewer", isRoute: true },
 ] as const;
 
 export function LandingNavbar() {
@@ -46,7 +46,7 @@ export function LandingNavbar() {
       <header
         className={`fixed top-0 right-0 left-0 z-40 pt-[env(safe-area-inset-top)] transition-all duration-300 ${
           scrolled
-            ? "border-b border-[#0C261C]/12 bg-[#FAF8F3]/94 text-[#0C261C] backdrop-blur-md shadow-xs"
+            ? "border-b border-[#0C261C]/12 bg-[#FAF8F3]/95 text-[#0C261C] shadow-xs backdrop-blur-md"
             : "bg-gradient-to-b from-[#071A12]/72 via-[#071A12]/28 to-transparent text-[#FAF7F0]"
         }`}
       >
@@ -57,7 +57,7 @@ export function LandingNavbar() {
 
           <nav
             aria-label="Primary Navigation"
-            className="hidden items-center gap-7 text-[13.5px] font-medium lg:flex"
+            className="hidden items-center gap-7 text-[13.5px] font-semibold lg:flex"
           >
             {NAV_LINKS.map((item) =>
               "isRoute" in item && item.isRoute ? (
@@ -67,7 +67,7 @@ export function LandingNavbar() {
                   className={`nav-link-line py-1 transition-opacity ${
                     scrolled
                       ? "text-[#0C261C]/80 hover:text-[#0C261C]"
-                      : "text-[#FAF7F0]/88 hover:text-white"
+                      : "text-[#FAF7F0]/90 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -79,7 +79,7 @@ export function LandingNavbar() {
                   className={`nav-link-line py-1 transition-opacity ${
                     scrolled
                       ? "text-[#0C261C]/80 hover:text-[#0C261C]"
-                      : "text-[#FAF7F0]/88 hover:text-white"
+                      : "text-[#FAF7F0]/90 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -113,7 +113,7 @@ export function LandingNavbar() {
               }`}
             >
               <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>AI Audit</span>
+              <span>AI Helper</span>
             </button>
 
             <button
@@ -210,7 +210,7 @@ export function LandingNavbar() {
                   className="mt-2 flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#0C261C] text-xs font-bold text-[#D4F257] cursor-pointer"
                 >
                   <Bot className="h-4 w-4" aria-hidden="true" />
-                  <span>Open AI Co-Auditor</span>
+                  <span>Open AI Helper</span>
                 </button>
               </div>
             </motion.div>

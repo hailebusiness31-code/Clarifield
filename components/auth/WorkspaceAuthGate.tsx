@@ -13,16 +13,16 @@ const ROLE_CONTEXT: Record<
   { heading: string; copy: string }
 > = {
   organization: {
-    heading: "Research Organization Studio",
-    copy: "Design sampling strata, craft multi-type questionnaires with honeypots, lock VND escrow, monitor live coordinates, and export wide-format Stata/R CSV + codebooks.",
+    heading: "Research Team Studio",
+    copy: "Design sampling quotas, build clear surveys with hidden check questions, lock your budget, view the live map, and download clean Excel/CSV files.",
   },
   collector: {
-    heading: "Field Scout Dispatch & Capture Terminal",
-    copy: "Browse live Vietnam studies by province & dialect, pass the anti-tab-switch briefing check, record FPIC/audio/photo/GPS offline, and withdraw settled VND.",
+    heading: "Field Scout App",
+    copy: "Browse nearby live studies in your language, pass a quick readiness quiz, record voice, photo, and GPS offline, and withdraw local pay.",
   },
   verifier: {
-    heading: "Independent Verifier Forensic Workbench",
-    copy: "Review anonymized field submissions side-by-side against dialect audio, GPS offsets, and honeypot controls—scoring a 5-point rubric before escrow payout.",
+    heading: "Quality Review Desk",
+    copy: "Review submitted answers side by side against voice clips, photos, and GPS zones, then score quality before releasing payment.",
   },
 };
 
@@ -36,7 +36,7 @@ export function WorkspaceAuthGate({
 
   return (
     <div className="grid min-h-screen lg:grid-cols-12">
-      {/* Left Narrative Column — Deep Forest Editorial */}
+      {/* Left Narrative Column: Deep Forest Editorial */}
       <aside className="flex flex-col justify-between bg-[#0B2219] px-6 py-10 text-[#FAF7F0] sm:px-12 lg:col-span-5 lg:py-14">
         <div className="space-y-8">
           <div className="flex items-center justify-between gap-4">
@@ -87,7 +87,7 @@ export function WorkspaceAuthGate({
         </dl>
       </aside>
 
-      {/* Right Embedded Sign-In / Registration Column — Open Warm Ivory */}
+      {/* Right Embedded Sign-In / Registration Column: Open Warm Ivory */}
       <main className="flex items-center justify-center bg-[#FAF8F3] px-5 py-12 text-[#0C261C] sm:px-10 lg:col-span-7">
         <div className="w-full max-w-xl space-y-6">
           <div>
@@ -96,7 +96,7 @@ export function WorkspaceAuthGate({
             </h2>
             <p className="mt-1 text-sm text-[#0C261C]/68">
               Every project, field capture, rubric score, and payout starts from
-              your own authenticated session—no pre-loaded mock samples.
+              your own authenticated session. No pre-loaded mock samples.
             </p>
           </div>
 

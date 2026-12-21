@@ -185,10 +185,10 @@ export function VerifierForensicWorkbench() {
         <div className="mx-auto flex max-w-[1400px] flex-col justify-between gap-5 px-5 py-7 sm:px-8 md:flex-row md:items-end">
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6EE7EE]">
-              Independent Blind Peer-Review Workbench
+              Independent Blind Review
             </p>
             <h1 className="font-display mt-1.5 text-2xl font-extrabold tracking-tight sm:text-4xl">
-              Forensic Audit &amp; Rubric Console
+              Quality Review Desk
             </h1>
           </div>
           <dl className="flex flex-wrap gap-8 font-mono text-xs">
@@ -225,9 +225,8 @@ export function VerifierForensicWorkbench() {
               Verification queue is clear
             </h2>
             <p className="mx-auto max-w-md text-sm text-[#0C1720]/70">
-              Publish a LIVE study in Organization Studio and submit a real
-              field packet from Field Scout—it will land here for blind 5-point
-              rubric review.
+              Publish a live study in Research Team and submit a field packet
+              from Field Scout. It will appear here for 5-point quality review.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <Link
@@ -477,11 +476,11 @@ export function VerifierForensicWorkbench() {
                     <div className="flex flex-wrap items-baseline justify-between gap-3">
                       <div>
                         <h3 className="font-display text-xl font-extrabold">
-                          5-Criteria Methodological Quality Rubric
+                          5-Point Quality Score
                         </h3>
                         <p className="text-xs text-[#0C1720]/65">
-                          Score is saved directly into the exported researcher
-                          CSV (`rubric_quality_pct`).
+                          Saved directly inside your Excel &amp; CSV download
+                          (`rubric_quality_pct`).
                         </p>
                       </div>
                       <div className="font-display text-3xl font-extrabold text-[#0E7490]">
@@ -592,7 +591,7 @@ export function VerifierForensicWorkbench() {
                         className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-50 px-5 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        Request Re-collection
+                        Ask to Retake
                       </button>
 
                       <button
@@ -607,7 +606,7 @@ export function VerifierForensicWorkbench() {
                         className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-5 text-xs font-bold text-rose-800 hover:bg-rose-100 cursor-pointer"
                       >
                         <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                        Reject &amp; Freeze Escrow
+                        Reject &amp; Hold
                       </button>
                     </div>
                   </div>

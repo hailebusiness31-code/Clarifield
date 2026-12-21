@@ -186,7 +186,7 @@ export function SwapIcon({
   );
 }
 
-/* 5. Kinetic Action Button — Anticipation Wind-Up + Squash & Stretch + Follow-Through */
+/* 5. Kinetic Action Button: Anticipation Wind-Up + Squash & Stretch + Follow-Through */
 export function KineticActionButton({
   children,
   activeLabel,

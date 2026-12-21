@@ -300,7 +300,7 @@ export function PacketForensicModal() {
                         className="inline-flex h-10 items-center gap-1 rounded-xl border border-amber-400 bg-amber-50 px-3 text-xs font-bold text-amber-950 cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        Re-collect
+                        Ask to Retake
                       </button>
                     </div>
                   ) : null}

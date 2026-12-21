@@ -12,10 +12,10 @@ export function LandingFooter() {
         <div className="flex flex-col justify-between gap-8 border-b border-white/12 pb-10 md:flex-row md:items-end">
           <div className="space-y-3">
             <ClarifieldLogo variant="light" size="lg" />
-            <p className="max-w-md text-sm leading-relaxed text-[#FAF7F0]/72">
+            <p className="max-w-md text-sm leading-relaxed text-[#FAF7F0]/75">
               Connecting 15 research organizations, 100+ local scouts across
-              Vietnam &amp; Southeast Asia, and 20 independent verifiers with
-              global cryptographic field provenance and instant local escrow.
+              Southeast Asia, and 20 language reviewers with verified field
+              proof and instant local payouts.
             </p>
           </div>
 
@@ -26,14 +26,18 @@ export function LandingFooter() {
                 href={role.href}
                 className="inline-flex min-h-[42px] items-center rounded-full border border-white/15 px-4 text-xs font-semibold text-[#FAF7F0] transition-colors hover:border-[#D4F257] hover:text-[#D4F257]"
               >
-                {role.shortTitle}
+                {role.role === "organization"
+                  ? "Research Team"
+                  : role.role === "collector"
+                    ? "Field Scout"
+                    : "Reviewer"}
               </Link>
             ))}
             <a
               href="#top-hero"
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#D4F257] px-4 text-xs font-bold text-[#0C261C]"
             >
-              <span>Back to top</span>
+              <span>Back to Top</span>
               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
@@ -43,7 +47,7 @@ export function LandingFooter() {
           <span>
             SEA: Vietnam · Indonesia · Philippines · Thailand · Global: Kenya · India · Peru · Mexico
           </span>
-          <span>© 2026 Clarifield. Built for verifiable ground truth.</span>
+          <span>© 2026 Clarifield. Built for verified ground truth.</span>
         </div>
       </div>
     </footer>

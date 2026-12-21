@@ -141,7 +141,7 @@ export const FIELD_REGIONS: FieldRegion[] = [
     verifiedSamples: 412,
     medianAccuracyMeters: 2.8,
     languages: ["Quechua (Cusco-Collao)", "Spanish"],
-    terrainSummary: "3,400m–4,150m Andean agro-biodiversity micro-parcels",
+    terrainSummary: "3,400m to 4,150m Andean agro-biodiversity micro-parcels",
     globeFocus: {
       phi: 2.82,
       theta: -0.22,
@@ -566,7 +566,7 @@ export const SEED_EVIDENCE_SAMPLES: EvidenceSample[] = [
       {
         questionCode: "Q-NTM-01",
         prompt: "Current road passability from Trà Dơn junction to hamlet (nóc)",
-        response: "Foot trail only — landslide cut slope 1.4km above junction",
+        response: "Foot trail only: landslide cut slope 1.4km above junction",
         dialectTerm: "Sạt lở đứt đàng miết",
         translationNote: "Motorbikes and traders cannot reach hamlet after heavy rain.",
       },
@@ -580,7 +580,7 @@ export const SEED_EVIDENCE_SAMPLES: EvidenceSample[] = [
       {
         questionCode: "Q-NTM-HP",
         prompt: "Control check: Confirm local market access route status",
-        response: "Blocked / steep slope only — matches satellite landslide mask",
+        response: "Blocked / steep slope only: matches satellite landslide mask",
         isHoneypotControl: true,
       },
     ],
@@ -1286,7 +1286,7 @@ export const SIX_EVIDENCE_PILLARS: EvidencePillar[] = [
     title: "Risk-Adaptive AI Pre-Audit",
     summary:
       "Automated semantic alignment checks spoken audio against structured answers, routing clean packets to fast-track and anomalies to forensic specialists.",
-    technicalProof: "Low (0–24) · Medium (25–64) · High (65–100)",
+    technicalProof: "Low (0 to 24) · Medium (25 to 64) · High (65 to 100)",
     metricBadge: "3.4x faster QA",
   },
   {
@@ -1313,7 +1313,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   {
     dimension: "Budget Allocation & Intermediaries",
     traditionalAgency:
-      "35%–45% consumed by fly-in consultants, sub-contracted local agencies, and per-diem travel overhead.",
+      "35% to 45% consumed by fly-in consultants, sub-contracted local agencies, and per-diem travel overhead.",
     legacySurveyTools:
       "Low software license cost, but requires separate unverified staffing and manual mobile-money spreadsheets.",
     clarifield:
@@ -1322,7 +1322,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   {
     dimension: "Evidence Chain-of-Custody",
     traditionalAgency:
-      "Delayed PDF reports & cleaned CSVs delivered 6–12 weeks post-fieldwork; raw audio/photos rarely auditable.",
+      "Delayed PDF reports & cleaned CSVs delivered 6 to 12 weeks post-fieldwork; raw audio/photos rarely auditable.",
     legacySurveyTools:
       "Mutable form rows with optional GPS; easy to spoof coordinates or fabricate enumerator entries.",
     clarifield:
@@ -1340,7 +1340,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   {
     dimension: "Fraud, Curbstoning & Collusion Defense",
     traditionalAgency:
-      "5%–10% manual back-check phone calls weeks after enumerators have left the district.",
+      "5% to 10% manual back-check phone calls weeks after enumerators have left the district.",
     legacySurveyTools:
       "Basic speed-trap timers; vulnerable to coordinated enumerator farms and synthetic text.",
     clarifield:
@@ -1358,7 +1358,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   {
     dimension: "Collector Payout & Settlement",
     traditionalAgency:
-      "30–90 day net contractor invoices with opaque FX deductions.",
+      "30 to 90 day net contractor invoices with opaque FX deductions.",
     legacySurveyTools:
       "No built-in escrow; manual batch transfers prone to disputes.",
     clarifield:
@@ -1532,7 +1532,7 @@ export const RESEARCH_BLUEPRINT_TEMPLATES: ResearchProtocolTemplate[] = [
       {
         id: "Q3",
         varName: "steward_voice_note",
-        prompt: "Local steward testimony on seasonal fire risk & crop shifts (20–45s)",
+        prompt: "Local steward testimony on seasonal fire risk & crop shifts (20 to 45s)",
         inputType: "OPEN_DIALECT",
         required: true,
         evidenceRequired: ["audio", "gps"],
@@ -1601,7 +1601,7 @@ export const RESEARCH_BLUEPRINT_TEMPLATES: ResearchProtocolTemplate[] = [
       {
         id: "Q3",
         varName: "farmer_audio_reflection",
-        prompt: "Spoken interview on typhoon recovery & buyer reliability (20–45s)",
+        prompt: "Spoken interview on typhoon recovery & buyer reliability (20 to 45s)",
         inputType: "OPEN_DIALECT",
         required: true,
         evidenceRequired: ["audio", "gps"],
@@ -1644,7 +1644,7 @@ export const RESEARCH_BLUEPRINT_TEMPLATES: ResearchProtocolTemplate[] = [
         "Indoor readings or missing instrument scale photo.",
       irbProtocolCode: "MRV-MK-2026-09",
       fpicConsentScript:
-        "Thông tin độ mặn và mô hình lúa–tôm giúp cảnh báo xâm nhập mặn cho địa phương. Mọi dữ liệu cá nhân được ẩn danh trước khi chia sẻ cho nhóm nghiên cứu.",
+        "Thông tin độ mặn và mô hình lúa tôm giúp cảnh báo xâm nhập mặn cho địa phương. Mọi dữ liệu cá nhân được ẩn danh trước khi chia sẻ cho nhóm nghiên cứu.",
     },
     modularQuestions: [
       {
@@ -1706,7 +1706,7 @@ export const RESEARCH_BLUEPRINT_TEMPLATES: ResearchProtocolTemplate[] = [
     samplingDesign: {
       method: "PURPOSIVE_KEY_INFORMANT",
       strataQuotas:
-        "50% elder growers (≥50 yrs) and 50% younger growers (18–35 yrs) across 4 Nakuru sub-counties.",
+        "50% elder growers (≥50 yrs) and 50% younger growers (18 to 35 yrs) across 4 Nakuru sub-counties.",
       inclusionCriteria:
         "Native Kalenjin or Swahili speaker managing rain-fed maize plots.",
       exclusionCriteria:
@@ -1719,7 +1719,7 @@ export const RESEARCH_BLUEPRINT_TEMPLATES: ResearchProtocolTemplate[] = [
       {
         id: "Q1",
         varName: "maize_symptom_audio",
-        prompt: "Describe visible maize blight or drought stress in native dialect (25–45s)",
+        prompt: "Describe visible maize blight or drought stress in native dialect (25 to 45s)",
         inputType: "OPEN_DIALECT",
         required: true,
         evidenceRequired: ["audio", "gps"],

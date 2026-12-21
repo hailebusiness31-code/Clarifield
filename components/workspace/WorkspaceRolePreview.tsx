@@ -107,7 +107,7 @@ export function WorkspaceRolePreview({
     );
   }
 
-  // Mandatory Sign-In Gate — zero unauthenticated mock access
+  // Mandatory Sign-In Gate: zero unauthenticated mock access
   if (!currentUser) {
     return <WorkspaceAuthGate requestedRole={activeRole} />;
   }
@@ -214,7 +214,11 @@ export function WorkspaceRolePreview({
                     />
                   ) : null}
                   <span className="relative z-10">
-                    {item.role === "collector" ? "Field Scout" : item.shortTitle}
+                    {item.role === "organization"
+                      ? "Research Team"
+                      : item.role === "collector"
+                        ? "Field Scout"
+                        : "Reviewer"}
                   </span>
                 </Link>
               );
@@ -244,7 +248,7 @@ export function WorkspaceRolePreview({
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-opacity hover:opacity-90 cursor-pointer ${theme.aiBg} ${theme.aiText}`}
             >
               <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>AI Audit</span>
+              <span>AI Helper</span>
             </button>
 
             <div

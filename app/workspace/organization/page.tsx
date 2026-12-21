@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { WorkspaceRolePreview } from "@/components/workspace/WorkspaceRolePreview";
 
 export const metadata: Metadata = {
-  title: "Research Organization Workspace — Clarifield",
+  title: "Research Team · Survey Builder · Clarifield",
   description: "Commission & verify ground-truth field data across global corridors.",
 };
 

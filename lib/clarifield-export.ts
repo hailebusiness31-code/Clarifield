@@ -160,7 +160,7 @@ export function buildCodebookMarkdown(projects: Project[]): string {
   projects.forEach((p) => {
     const region = getRegionById(p.regionId);
     const sd = p.protocol.samplingDesign;
-    lines.push(`## ${p.code} — ${p.title}`);
+    lines.push(`## ${p.code} · ${p.title}`);
     lines.push("");
     lines.push(`- **Sponsor Organization:** ${p.sponsorOrg}`);
     lines.push(`- **Corridor:** ${region.name}, ${region.country} (${p.localCurrency})`);
@@ -188,7 +188,7 @@ export function buildCodebookMarkdown(projects: Project[]): string {
     (p.protocol.modularQuestions ?? []).forEach((q) => {
       const bounds =
         q.inputType === "NUMERIC"
-          ? `${q.minVal ?? "–"} to ${q.maxVal ?? "–"} ${q.unit ?? ""}`.trim()
+          ? `${q.minVal ?? "min"} to ${q.maxVal ?? "max"} ${q.unit ?? ""}`.trim()
           : q.options?.join(" / ") ?? "Free text / dialect";
       const control = q.isHoneypotControl
         ? `Honeypot (Expect: ${q.expectedHoneypotAnswer ?? "benchmark"})`
@@ -234,7 +234,7 @@ export function downloadCodebookMarkdown(
   triggerDownload(blob, filename);
 }
 
-/* Pure TypeScript PKZIP builder (Store method 0 + CRC32 — zero external deps) */
+/* Pure TypeScript PKZIP builder (Store method 0 + CRC32, zero external deps) */
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -377,10 +377,10 @@ export function downloadEvidenceBundleZip(
     `- Quarantined / Held: ${manifest.quarantinedCount}`,
     "",
     "## Included Files",
-    "- `dataset.csv` — Wide-format UTF-8 BOM dataset (`var_*` columns ready for Stata/R/Excel)",
-    "- `codebook-methodology.md` — Sampling design, inclusion/exclusion rules, FPIC script & variable dictionary",
-    "- `manifest-sha256.json` — Cryptographic checksum & rubric registry",
-    "- `packets/<SAMPLE_ID>.json` — Complete 6-artifact proof & escrow records",
+    "- `dataset.csv`: Wide-format UTF-8 BOM dataset (`var_*` columns ready for Stata/R/Excel)",
+    "- `codebook-methodology.md`: Sampling design, inclusion/exclusion rules, consent script & column guide",
+    "- `manifest-sha256.json`: Checksum & quality score registry",
+    "- `packets/<SAMPLE_ID>.json`: Complete proof & payout records",
   ].join("\n");
 
   const entries: ZipEntry[] = [

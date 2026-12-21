@@ -745,15 +745,15 @@ export function ScoutFieldTerminal() {
             [
               {
                 id: "missions",
-                label: `1 · Live Mission Board (${liveProjects.length})`,
+                label: `1 · Nearby Studies (${liveProjects.length})`,
               },
               {
                 id: "capture",
-                label: "2 · Field Capture Runner",
+                label: "2 · Record Answers",
               },
               {
                 id: "wallet",
-                label: `3 · ${walletCurrency} Wallet & Submissions (${samples.length + offlineQueue.length})`,
+                label: `3 · Wallet & History (${samples.length + offlineQueue.length})`,
               },
             ] as const
           ).map((item) => (
@@ -880,7 +880,7 @@ export function ScoutFieldTerminal() {
                             >
                               {isQuizzing
                                 ? "Hide Briefing Check"
-                                : "Pass Briefing Check & Claim"}
+                                : "Take Readiness Quiz & Join"}
                             </button>
                           )}
                         </div>
@@ -891,7 +891,7 @@ export function ScoutFieldTerminal() {
                         <div className="space-y-4 border-l-4 border-[#0D7A5F] bg-white p-5 sm:p-6">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="font-mono text-xs font-bold text-[#0D7A5F]">
-                              FPIC &amp; Protocol Briefing Check (2/3 to unlock)
+                              Readiness Quiz (2 of 3 to unlock)
                             </p>
                             {tabWarnings > 0 ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-0.5 font-mono text-[10px] font-bold text-amber-900">
@@ -1188,7 +1188,7 @@ export function ScoutFieldTerminal() {
                                       [q.id]: e.target.value,
                                     }))
                                   }
-                                  placeholder={`Enter value (${q.minVal ?? 0}–${q.maxVal ?? "∞"})`}
+                                  placeholder={`Enter value (${q.minVal ?? 0} to ${q.maxVal ?? "∞"})`}
                                   className="h-12 w-52 rounded-xl border border-[#0C261C]/20 bg-white px-3.5 font-mono text-sm"
                                 />
                                 {q.unit ? (
@@ -1198,7 +1198,7 @@ export function ScoutFieldTerminal() {
                                 ) : null}
                                 {numericOut ? (
                                   <span className="font-mono text-xs font-bold text-rose-700">
-                                    ⚠ Outside expected bounds ({q.minVal}–{q.maxVal})
+                                    Outside expected range ({q.minVal} to {q.maxVal})
                                   </span>
                                 ) : null}
                               </div>

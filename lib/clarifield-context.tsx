@@ -151,7 +151,7 @@ export interface AuthResult {
 }
 
 interface ClarifieldContextValue {
-  // Real live domain data (starts empty — zero pre-populated mocks)
+  // Real live domain data (starts empty, zero pre-populated mocks)
   projects: Project[];
   samples: EvidenceSample[];
   escrow: EscrowTransaction[];
@@ -534,7 +534,7 @@ export function ClarifieldProvider({
         void (async () => {
           const remote = await fetchWorkspaceFromSupabase();
           if (!remote.ok) {
-            // Surface real HTTP / PostgREST / RLS error — NEVER overwrite local data
+            // Surface real HTTP / PostgREST / RLS error without overwriting local data
             setSupabaseStatus("error");
             setSupabaseError(remote.error.message);
             return;
@@ -622,7 +622,7 @@ export function ClarifieldProvider({
       try {
         writeSafe(true);
       } catch {
-        // Storage completely full — in-memory state remains intact
+        // Storage completely full; in-memory state remains intact
       }
     }
   }, [isHydrated, projects, samples, escrow]);
@@ -641,7 +641,7 @@ export function ClarifieldProvider({
           JSON.stringify(sanitizeOfflineQueueForStorage(offlineQueue, true))
         );
       } catch {
-        // Storage completely full — in-memory queue remains intact
+        // Storage completely full; in-memory queue remains intact
       }
     }
   }, [isHydrated, offlineQueue]);
@@ -1152,7 +1152,7 @@ export function ClarifieldProvider({
           language: project.protocol.requiredDialect ?? region.languages[0],
           dialect: region.subRegion,
           transcriptSnippet:
-            input.audioTranscript.trim() || "(Audio clip attached — transcript pending verifier review)",
+            input.audioTranscript.trim() || "(Audio clip attached, transcript pending review)",
           englishGloss:
             input.englishGloss.trim() || "Field testimony recorded on-site with FPIC consent.",
           semanticMatchScore: hpFlagged ? 0.62 : 0.94,
@@ -1310,7 +1310,7 @@ export function ClarifieldProvider({
       showToast({
         title:
           riskLevel === "High"
-            ? `${sampleId} flagged (${riskScore}/100) — Held for dual review`
+            ? `${sampleId} flagged (${riskScore}/100): held for dual review`
             : `Sealed ${sampleId} · Dispatched to Verifier Queue`,
         description: `SHA-256 ${sha256Hash.slice(0, 12)}... · Geofence ${geofenceStatus}`,
         tone: riskLevel === "High" ? "rose" : "emerald",
@@ -1401,7 +1401,7 @@ export function ClarifieldProvider({
       showToast({
         title: offline
           ? "Offline Field Mode enabled"
-          : "Signal restored — syncing Offline Vault",
+          : "Signal restored: syncing Offline Queue",
         description: offline
           ? "New captures seal on-device with SHA-256 until online."
           : offlineQueue.length > 0

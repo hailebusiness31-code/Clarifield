@@ -222,7 +222,7 @@ function buildSmartFallbackBlueprint(
       {
         id: "Q4",
         varName: "resident_priority_audio",
-        prompt: "Household voice testimony on trader access & urgent bridge priority (20–45s)",
+        prompt: "Household voice testimony on trader access & urgent bridge priority (20 to 45s)",
         inputType: "OPEN_DIALECT",
         required: true,
         evidenceRequired: ["audio", "gps"],
@@ -235,11 +235,11 @@ function buildSmartFallbackBlueprint(
         required: true,
         evidenceRequired: ["gps"],
         options: [
-          "No — steep trail / blocked access",
-          "Yes — daily sea-container port truck",
+          "No: steep trail or blocked access",
+          "Yes: daily sea-container port truck",
         ],
         isHoneypotControl: true,
-        expectedHoneypotAnswer: "No — steep trail / blocked access",
+        expectedHoneypotAnswer: "No: steep trail or blocked access",
       },
     ];
   } else if (
@@ -324,7 +324,7 @@ function buildSmartFallbackBlueprint(
       ...samplingDesign,
       method: "PURPOSIVE_KEY_INFORMANT",
       strataQuotas:
-        "50% elder speakers (≥50 yrs) and 50% younger speakers (18–35 yrs) across native dialect hamlets.",
+        "50% elder speakers (≥50 yrs) and 50% younger speakers (18 to 35 yrs) across native dialect hamlets.",
     };
     questions = [
       {
@@ -346,7 +346,7 @@ function buildSmartFallbackBlueprint(
       {
         id: "Q3",
         varName: "dialect_fluency_score",
-        prompt: "Speaker self-reported native dialect fluency (1–5)",
+        prompt: "Speaker self-reported native dialect fluency (1 to 5)",
         inputType: "LIKERT_5",
         required: true,
         evidenceRequired: [],

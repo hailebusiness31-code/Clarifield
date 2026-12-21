@@ -376,8 +376,8 @@ export function OrganizationResearchStudio() {
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#0C261C]/72 sm:text-[15px]">
               Author sampling quotas, Stata/R variable schemas, honeypot checks,
-              and FPIC scripts—fund escrow and publish directly to Vietnam
-              scouts.
+              and participant consent scripts. Fund your budget and publish
+              live to local scouts.
             </p>
           </div>
 
@@ -427,15 +427,15 @@ export function OrganizationResearchStudio() {
             [
               {
                 id: "studio",
-                label: "Protocol & Questionnaire Studio",
+                label: "Survey Builder",
               },
               {
                 id: "studies",
-                label: `Active Studies & Heatmap (${projects.length})`,
+                label: `Live Map & Studies (${projects.length})`,
               },
               {
                 id: "dataset",
-                label: `Dataset, Codebook & Exports (${samples.length})`,
+                label: `Data & Downloads (${samples.length})`,
               },
             ] as const
           ).map((tab) => {
@@ -731,7 +731,7 @@ export function OrganizationResearchStudio() {
                           >
                             <option value="SINGLE_CHOICE">Single Choice</option>
                             <option value="MULTI_CHOICE">Multi Choice</option>
-                            <option value="LIKERT_5">Likert 1–5</option>
+                            <option value="LIKERT_5">Likert 1 to 5</option>
                             <option value="NUMERIC">Numeric (bounded)</option>
                             <option value="OPEN_DIALECT">
                               Open Dialect Audio
@@ -1234,7 +1234,7 @@ export function OrganizationResearchStudio() {
                   <option value="ALL">All Studies ({samples.length} packets)</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.code} — {p.title.slice(0, 36)}
+                      {p.code} · {p.title.slice(0, 36)}
                     </option>
                   ))}
                 </select>
@@ -1242,7 +1242,7 @@ export function OrganizationResearchStudio() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <TextStateButton
-                  idleLabel="Wide CSV"
+                  idleLabel="Excel & CSV"
                   activeLabel="CSV Ready"
                   idleIcon={
                     <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1257,7 +1257,7 @@ export function OrganizationResearchStudio() {
                   className="border border-[#0C261C]/18 bg-white text-[#0C261C]"
                 />
                 <TextStateButton
-                  idleLabel="Codebook (.MD)"
+                  idleLabel="Data Guide (.MD)"
                   activeLabel="Saved"
                   idleIcon={
                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1278,7 +1278,7 @@ export function OrganizationResearchStudio() {
                   className="border border-[#0C261C]/18 bg-white text-[#0C261C]"
                 />
                 <TextStateButton
-                  idleLabel="Evidence Pack (.ZIP)"
+                  idleLabel="Photo & Audio ZIP"
                   activeLabel="ZIP Ready"
                   idleIcon={
                     <FileArchive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1354,7 +1354,7 @@ export function OrganizationResearchStudio() {
                         </td>
                         <td className="py-3.5 pr-4">
                           <div className="font-semibold">
-                            {s.riskTriage.respondentCode ?? "—"}
+                            {s.riskTriage.respondentCode ?? "N/A"}
                           </div>
                           <div className="text-[11px] text-[#0C261C]/60">
                             {s.riskTriage.respondentStratum ?? s.audio.language}
@@ -1366,7 +1366,7 @@ export function OrganizationResearchStudio() {
                         <td className="py-3.5 pr-4 font-mono">
                           {s.riskTriage.verifierRubric
                             ? `${s.riskTriage.verifierRubric.totalPercent}%`
-                            : "—"}
+                            : "N/A"}
                         </td>
                         <td className="py-3.5 pr-4 font-mono">
                           {s.gps.geofenceStatus} (±{s.gps.accuracyMeters}m)
