@@ -184,7 +184,7 @@ export function VerifierForensicWorkbench() {
       <section className="bg-[#0C1720] text-[#EAF2F7]">
         <div className="mx-auto flex max-w-[1400px] flex-col justify-between gap-5 px-5 py-7 sm:px-8 md:flex-row md:items-end">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6EE7EE]">
+            <p className="text-xs font-semibold text-[#6EE7EE]">
               Independent Blind Review
             </p>
             <h1 className="font-display mt-1.5 text-2xl font-extrabold tracking-tight sm:text-4xl">
@@ -365,7 +365,7 @@ export function VerifierForensicWorkbench() {
 
                   {/* Layer 1: Variable Answers & Honeypot Table */}
                   <div className="space-y-2">
-                    <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#0C1720]/60">
+                    <h3 className="text-xs font-semibold text-[#0C1720]/60">
                       Layer 1 · Questionnaire Variables &amp; Honeypot Control
                     </h3>
                     <div className="divide-y divide-[#0C1720]/10 border-y border-[#0C1720]/14 bg-white px-4">
@@ -401,7 +401,7 @@ export function VerifierForensicWorkbench() {
                   {/* Layer 2: Multi-Sensor Proof */}
                   <div className="grid gap-6 md:grid-cols-2">
                     <div className="space-y-3">
-                      <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#0C1720]/60">
+                      <h3 className="text-xs font-semibold text-[#0C1720]/60">
                         Layer 2A · Voice Recording &amp; Transcript
                       </h3>
                       {activeSample.audio.audioDataUrl ? (
@@ -415,7 +415,7 @@ export function VerifierForensicWorkbench() {
                     </div>
 
                     <div className="space-y-3">
-                      <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#0C1720]/60">
+                      <h3 className="text-xs font-semibold text-[#0C1720]/60">
                         Layer 2B · Photo Proof &amp; GNSS Offset
                       </h3>
                       {activeSample.photo.dataUrl ? (
@@ -531,7 +531,7 @@ export function VerifierForensicWorkbench() {
                     </div>
 
                     <label className="block space-y-1.5">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C1720]/65">
+                      <span className="text-xs font-semibold text-[#0C1720]/65">
                         Forensic Notes / Re-collection Instructions
                       </span>
                       <textarea

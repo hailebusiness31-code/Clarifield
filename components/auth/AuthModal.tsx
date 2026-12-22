@@ -162,7 +162,7 @@ export function AuthFormContent({
       <form onSubmit={handleSubmit} className="space-y-5">
         {mode === "register" ? (
           <div className="space-y-2.5">
-            <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/60">
+            <span className="block text-xs font-semibold text-[#0C261C]/60">
               Select Primary Role (switchable after sign-in)
             </span>
             <div className="divide-y divide-[#0C261C]/10 border-y border-[#0C261C]/12">
@@ -210,7 +210,7 @@ export function AuthFormContent({
         <div className="grid gap-4 sm:grid-cols-2">
           {mode === "register" ? (
             <label className="block space-y-1.5 sm:col-span-2">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/65">
+              <span className="text-xs font-semibold text-[#0C261C]/65">
                 Full Name
               </span>
               <input
@@ -224,7 +224,7 @@ export function AuthFormContent({
           ) : null}
 
           <label className="block space-y-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/65">
+            <span className="text-xs font-semibold text-[#0C261C]/65">
               Email Address
             </span>
             <input
@@ -238,7 +238,7 @@ export function AuthFormContent({
           </label>
 
           <label className="block space-y-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/65">
+            <span className="text-xs font-semibold text-[#0C261C]/65">
               Password
             </span>
             <input
@@ -257,7 +257,7 @@ export function AuthFormContent({
           <div className="grid gap-4 sm:grid-cols-2">
             {role === "organization" ? (
               <label className="block space-y-1.5 sm:col-span-2">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/65">
+                <span className="text-xs font-semibold text-[#0C261C]/65">
                   Institution / Research Organization
                 </span>
                 <input
@@ -271,7 +271,7 @@ export function AuthFormContent({
             ) : (
               <>
                 <label className="block space-y-1.5">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/65">
+                  <span className="text-xs font-semibold text-[#0C261C]/65">
                     Operating Corridor
                   </span>
                   <select
@@ -299,7 +299,7 @@ export function AuthFormContent({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/65">
+                  <span className="text-xs font-semibold text-[#0C261C]/65">
                     {role === "collector"
                       ? "Spoken Dialects / Languages"
                       : "Verification Specialty & Languages"}
@@ -388,7 +388,7 @@ export function AuthModal() {
           >
             <div className="flex items-start justify-between gap-4 bg-[#0B2219] p-6 text-[#FAF7F0]">
               <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#D4F257]">
+                <p className="text-xs font-semibold text-[#D4F257]">
                   Clarifield Access Gate
                 </p>
                 <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">

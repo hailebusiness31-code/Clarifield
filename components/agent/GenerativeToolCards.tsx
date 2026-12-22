@@ -52,7 +52,7 @@ export function EvidenceChainToolCard({
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
         <div className="rounded-xl bg-[#FAF9F6] p-2.5">
-          <div className="inline-flex items-center gap-1 font-mono text-[9px] uppercase text-slate-500">
+          <div className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
             <MapPin className="h-3 w-3 text-emerald-600" aria-hidden="true" />
             GPS Lock
           </div>
@@ -65,7 +65,7 @@ export function EvidenceChainToolCard({
         </div>
 
         <div className="rounded-xl bg-[#FAF9F6] p-2.5">
-          <div className="font-mono text-[9px] uppercase text-slate-500">
+          <div className="text-xs font-medium text-slate-500">
             FPIC Consent
           </div>
           <div className="mt-0.5 font-bold text-slate-900">

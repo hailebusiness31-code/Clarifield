@@ -117,7 +117,7 @@ export function AiSurveyArchitectPanel({
       {/* Open input grid */}
       <div className="grid gap-4 md:grid-cols-12">
         <label className="block space-y-1.5 md:col-span-6">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0C261C]/65">
+          <span className="text-xs font-semibold text-[#0C261C]/65">
             Research Objective / Field Brief
           </span>
           <input
@@ -129,7 +129,7 @@ export function AiSurveyArchitectPanel({
         </label>
 
         <label className="block space-y-1.5 md:col-span-3">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0C261C]/65">
+          <span className="text-xs font-semibold text-[#0C261C]/65">
             Target Corridor
           </span>
           <select
@@ -155,7 +155,7 @@ export function AiSurveyArchitectPanel({
         </label>
 
         <label className="block space-y-1.5 md:col-span-3">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0C261C]/65">
+          <span className="text-xs font-semibold text-[#0C261C]/65">
             Escrow Budget (USD)
           </span>
           <input
@@ -214,7 +214,7 @@ export function AiSurveyArchitectPanel({
             </div>
 
             <div className="text-left sm:text-right">
-              <div className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <div className="text-xs font-medium text-[#0C261C]/55">
                 Estimated Escrow Lock
               </div>
               <div className="font-display text-3xl font-extrabold text-[#0C261C] tabular-nums">
@@ -233,7 +233,7 @@ export function AiSurveyArchitectPanel({
           {/* Sampling summary strip */}
           <dl className="grid gap-4 border-y border-[#0C261C]/10 py-4 text-xs sm:grid-cols-3">
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Quota Strata
               </dt>
               <dd className="mt-1 leading-relaxed text-[#0C261C]/85">
@@ -241,7 +241,7 @@ export function AiSurveyArchitectPanel({
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Inclusion Rule
               </dt>
               <dd className="mt-1 leading-relaxed text-[#0C261C]/85">
@@ -249,7 +249,7 @@ export function AiSurveyArchitectPanel({
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Dialect &amp; Geofence
               </dt>
               <dd className="mt-1 leading-relaxed text-[#0C261C]/85">

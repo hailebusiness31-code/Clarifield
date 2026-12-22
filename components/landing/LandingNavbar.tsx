@@ -19,6 +19,7 @@ const NAV_LINKS = [
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [pastOpening, setPastOpening] = useState(false);
   const { currentUser, openAuthModal, openAgentDrawer, setSearchOpen } =
     useClarifield();
   const { scrollYProgress } = useScroll();
@@ -29,7 +30,17 @@ export function LandingNavbar() {
   });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 56);
+    const onScroll = () => {
+      const heroEl = document.getElementById("top-hero");
+      if (heroEl) {
+        const rect = heroEl.getBoundingClientRect();
+        setPastOpening(rect.top <= 160);
+        setScrolled(rect.top <= -48);
+      } else {
+        setPastOpening(true);
+        setScrolled(window.scrollY > 56);
+      }
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -45,9 +56,11 @@ export function LandingNavbar() {
 
       <header
         className={`fixed top-0 right-0 left-0 z-40 pt-[env(safe-area-inset-top)] transition-all duration-300 ${
-          scrolled
-            ? "border-b border-[#0C261C]/12 bg-[#FAF8F3]/95 text-[#0C261C] shadow-xs backdrop-blur-md"
-            : "bg-gradient-to-b from-[#071A12]/72 via-[#071A12]/28 to-transparent text-[#FAF7F0]"
+          !pastOpening
+            ? "pointer-events-none -translate-y-4 opacity-0"
+            : scrolled
+              ? "translate-y-0 opacity-100 border-b border-[#0C261C]/12 bg-[#FAF8F3]/95 text-[#0C261C] shadow-xs backdrop-blur-md"
+              : "translate-y-0 opacity-100 bg-gradient-to-b from-[#071A12]/72 via-[#071A12]/28 to-transparent text-[#FAF7F0]"
         }`}
       >
         <div className="mx-auto flex min-h-[72px] w-full max-w-[1320px] items-center justify-between gap-3 px-5 sm:px-8">

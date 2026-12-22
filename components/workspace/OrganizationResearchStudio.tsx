@@ -365,7 +365,7 @@ export function OrganizationResearchStudio() {
         {/* Editorial Studio Header */}
         <section className="flex flex-col justify-between gap-6 border-b border-[#0C261C]/14 pb-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0D7A5F]">
+            <p className="text-sm font-semibold text-[#0D7A5F]">
               Organization Research Studio
             </p>
             <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
@@ -384,7 +384,7 @@ export function OrganizationResearchStudio() {
           {/* Open typographic KPI ledger */}
           <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Live Studies
               </dt>
               <dd className="font-display text-2xl font-extrabold text-[#0C261C]">
@@ -392,7 +392,7 @@ export function OrganizationResearchStudio() {
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Escrow Vault
               </dt>
               <dd className="font-display text-2xl font-extrabold text-[#0D7A5F]">
@@ -400,7 +400,7 @@ export function OrganizationResearchStudio() {
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Certified
               </dt>
               <dd className="font-display text-2xl font-extrabold text-[#0C261C]">
@@ -408,7 +408,7 @@ export function OrganizationResearchStudio() {
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+              <dt className="text-xs font-medium text-[#0C261C]/55">
                 Pending Audit
               </dt>
               <dd className="font-display text-2xl font-extrabold text-amber-700">
@@ -477,7 +477,7 @@ export function OrganizationResearchStudio() {
             {/* Option B: Optional Editable Template Loader */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/60">
+                <p className="text-xs font-semibold text-[#0C261C]/60">
                   Or start from an editable Southeast Asia &amp; Global research
                   template (loads into form below)
                 </p>
@@ -515,7 +515,7 @@ export function OrganizationResearchStudio() {
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
                   <label className="block space-y-1 sm:col-span-2">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Study Title *
                     </span>
                     <input
@@ -527,7 +527,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1 sm:col-span-2">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Research Hypothesis / Brief Summary
                     </span>
                     <textarea
@@ -540,7 +540,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Target Corridor
                     </span>
                     <select
@@ -570,7 +570,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Research Domain
                     </span>
                     <select
@@ -592,7 +592,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Sampling Method
                     </span>
                     <select
@@ -614,7 +614,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Target Sample Size (N)
                     </span>
                     <input
@@ -628,7 +628,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1 sm:col-span-2">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Strata &amp; Quota Rules
                     </span>
                     <input
@@ -640,7 +640,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Inclusion Criteria
                     </span>
                     <input
@@ -652,7 +652,7 @@ export function OrganizationResearchStudio() {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                    <span className="text-xs font-semibold text-[#0C261C]/65">
                       Exclusion Criteria
                     </span>
                     <input
@@ -853,7 +853,7 @@ export function OrganizationResearchStudio() {
                       ) : null}
 
                       <div className="flex flex-wrap items-center gap-3 text-xs">
-                        <span className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+                        <span className="text-xs font-medium text-[#0C261C]/55">
                           Required proof:
                         </span>
                         {(["audio", "photo", "gps"] as const).map((ev) => {
@@ -914,7 +914,7 @@ export function OrganizationResearchStudio() {
                 <div className="space-y-6 lg:col-span-8">
                   <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Required Dialect
                       </span>
                       <input
@@ -924,7 +924,7 @@ export function OrganizationResearchStudio() {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Geofence Radius (m)
                       </span>
                       <input
@@ -939,7 +939,7 @@ export function OrganizationResearchStudio() {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Min Scout Trust Score
                       </span>
                       <input
@@ -954,7 +954,7 @@ export function OrganizationResearchStudio() {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Scout Bounty (USD/sample)
                       </span>
                       <input
@@ -969,7 +969,7 @@ export function OrganizationResearchStudio() {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Min Audio Proof (s)
                       </span>
                       <input
@@ -984,7 +984,7 @@ export function OrganizationResearchStudio() {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         FPIC Consent Mode
                       </span>
                       <select
@@ -1002,7 +1002,7 @@ export function OrganizationResearchStudio() {
 
                   <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block space-y-1 sm:col-span-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         IRB / Ethics Code
                       </span>
                       <input
@@ -1013,7 +1013,7 @@ export function OrganizationResearchStudio() {
                       />
                     </label>
                     <label className="block space-y-1 sm:col-span-2">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Mandatory FPIC Consent Script (read before Q1)
                       </span>
                       <input
@@ -1028,7 +1028,7 @@ export function OrganizationResearchStudio() {
                   {/* Transparent Escrow Checkout Strip */}
                   <div className="flex flex-col justify-between gap-5 border-y-2 border-[#0C261C] py-5 sm:flex-row sm:items-center">
                     <div className="space-y-1">
-                      <p className="font-mono text-[10px] font-bold uppercase text-[#0D7A5F]">
+                      <p className="text-xs font-semibold text-[#0D7A5F]">
                         Escrow Vault Summary ({targetSamples} samples ·{" "}
                         {region.localCurrency})
                       </p>
@@ -1074,7 +1074,47 @@ export function OrganizationResearchStudio() {
             TAB 2: ACTIVE STUDIES & GEO-HEATMAP
             ============================================================ */}
         {activeTab === "studies" ? (
-          <div className="space-y-10">
+          <div className="space-y-8">
+            {/* Global & SEA Network Readiness Summary Strip */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl bg-[#E5F1EA] p-4 text-[#0C261C]">
+                <p className="text-xs font-semibold text-[#0D7A5F]">Active Corridors</p>
+                <p className="font-display mt-1 text-3xl font-extrabold">
+                  {SEA_CORRIDORS.length + GLOBAL_FRONTIER_CORRIDORS.length}
+                </p>
+                <p className="mt-0.5 text-xs text-[#0C261C]/70">
+                  {SEA_CORRIDORS.length} Southeast Asia · {GLOBAL_FRONTIER_CORRIDORS.length} Global
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white p-4 text-[#0C261C] shadow-xs">
+                <p className="text-xs font-semibold text-[#0C261C]/65">Ready Local Scouts</p>
+                <p className="font-display mt-1 text-3xl font-extrabold text-[#0D7A5F]">
+                  100+
+                </p>
+                <p className="mt-0.5 text-xs text-[#0C261C]/70">
+                  Native dialect &amp; offline verified
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white p-4 text-[#0C261C] shadow-xs">
+                <p className="text-xs font-semibold text-[#0C261C]/65">Median GPS Precision</p>
+                <p className="font-display mt-1 text-3xl font-extrabold text-[#0C261C]">
+                  ±3.1m
+                </p>
+                <p className="mt-0.5 text-xs text-[#0C261C]/70">
+                  On device lock &amp; geofence check
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#0C261C] p-4 text-[#FAF7F0]">
+                <p className="text-xs font-semibold text-[#7CECC5]">Local Settlement</p>
+                <p className="font-display mt-1 text-2xl font-extrabold text-[#D4F257]">
+                  8 Currencies
+                </p>
+                <p className="mt-0.5 text-xs text-white/75">
+                  VND · IDR · PHP · THB · KES · INR · PEN · MXN
+                </p>
+              </div>
+            </div>
+
             <GeoHeatmapPanel samples={samples} projects={projects} />
 
             {projects.length === 0 ? (
@@ -1332,7 +1372,7 @@ export function OrganizationResearchStudio() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[780px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#0C261C]/20 font-mono text-[10px] uppercase text-[#0C261C]/60">
+                    <tr className="border-b border-[#0C261C]/20 text-xs font-medium text-[#0C261C]/60">
                       <th className="py-3 pr-4">Packet</th>
                       <th className="py-3 pr-4">Respondent / Stratum</th>
                       <th className="py-3 pr-4">Stage</th>

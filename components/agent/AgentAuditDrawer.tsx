@@ -150,7 +150,7 @@ export default function AgentAuditDrawer() {
                 <span className="font-display text-base font-extrabold tracking-tight">
                   AI Co-Auditor
                 </span>
-                <span className="rounded-full border border-[#5CE1E6]/40 bg-[#5CE1E6]/15 px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#5CE1E6]">
+                <span className="rounded-full border border-[#5CE1E6]/40 bg-[#5CE1E6]/15 px-2.5 py-0.5 text-xs font-semibold text-[#5CE1E6]">
                   MULTI-TOOL · {agentDrawerRole.toUpperCase()}
                 </span>
               </div>
@@ -170,7 +170,7 @@ export default function AgentAuditDrawer() {
 
           {/* Active Packet Selector Bar */}
           <div className="flex items-center justify-between gap-2 border-b border-[#0C261C]/10 bg-[#F3EDE1] px-5 py-2.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C261C]/70">
+            <span className="text-xs font-semibold text-[#0C261C]/70">
               Active Packet
             </span>
             <CustomDropdown
@@ -186,7 +186,7 @@ export default function AgentAuditDrawer() {
             {messages.length === 0 ? (
               <div className="space-y-4">
                 <div className="rounded-2xl border border-[#0C261C]/12 bg-white p-4">
-                  <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-emerald-700">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     Ready to audit
                   </div>
@@ -197,7 +197,7 @@ export default function AgentAuditDrawer() {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-semibold text-slate-500">
                     Quick Audit Prompts
                   </div>
                   {starterPrompts.map((prompt) => (
@@ -253,7 +253,7 @@ export default function AgentAuditDrawer() {
                                 [key]: !isOpen,
                               }))
                             }
-                            className="flex w-full items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider text-[#5CE1E6] cursor-pointer"
+                            className="flex w-full items-center justify-between text-xs font-semibold text-[#5CE1E6] cursor-pointer"
                           >
                             <span>Agent Reasoning Trace</span>
                             <ChevronDown

@@ -53,7 +53,7 @@ export function WorkspaceAuthGate({
           </div>
 
           <div className="space-y-4 pt-6 lg:pt-12">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#D4F257]">
+            <p className="text-sm font-semibold text-[#D4F257]">
               Authenticated Research Environment
             </p>
             <h1 className="font-display text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl">

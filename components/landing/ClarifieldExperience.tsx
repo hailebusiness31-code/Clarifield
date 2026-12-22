@@ -1,6 +1,7 @@
 "use client";
 
 import { LayoutGroup } from "framer-motion";
+import { ScrollPaperOpening } from "@/components/opening/ScrollPaperOpening";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { StorytellingFeatureQuest } from "@/components/landing/StorytellingFeatureQuest";
@@ -13,9 +14,11 @@ export function ClarifieldExperience() {
 
   return (
     <LayoutGroup id="clarifield-experience">
-      <div className="relative min-h-screen w-full bg-[#FAF7F0] text-[#0C261C]">
+      {/* Use overflow-x-clip (never overflow-hidden) so sticky scroll opening works reliably */}
+      <div className="relative min-h-screen w-full overflow-x-clip bg-[#FAF7F0] text-[#0C261C]">
         <LandingNavbar />
         <main>
+          <ScrollPaperOpening />
           <LandingHero />
           <StorytellingFeatureQuest />
           <SystemArchitectureSection />

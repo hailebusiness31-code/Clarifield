@@ -38,8 +38,8 @@ export function LandingHero() {
         className="pointer-events-none absolute inset-0"
       >
         <Image
-          src="/images/hero-highlands.jpg"
-          alt="Sunlit emerald highland ridges and river valley representing Clarifield global and Southeast Asia field corridors"
+          src="/images/photos/indonesia-rice-terraces.jpg"
+          alt="Terraced agricultural valley in Indonesia representing Clarifield global and Southeast Asia field corridors"
           fill
           priority
           sizes="100vw"
@@ -134,57 +134,67 @@ export function LandingHero() {
             className="hidden lg:col-span-4 lg:block"
             aria-label="Preview of a verified field submission"
           >
-            <div className="rounded-3xl border border-white/20 bg-[#0D241B]/82 p-5 text-[#FAF7F0] shadow-2xl backdrop-blur-md">
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#7CECC5]">
+            <div className="paper-sticker overflow-hidden !rounded-3xl !bg-[#0D241B]/90 !p-3 text-[#FAF7F0] shadow-2xl backdrop-blur-md">
+              <div className="relative h-40 w-full overflow-hidden rounded-2xl">
+                <Image
+                  src="/images/photos/vietnam-farmer-portrait.jpg"
+                  alt="Field interview partner in central Vietnam"
+                  fill
+                  sizes="340px"
+                  className="object-cover object-top"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#061811]/90 via-transparent to-transparent" />
+                <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#061811]/80 px-3 py-1 text-xs font-bold text-[#7CECC5] backdrop-blur-xs">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-[#7CECC5]" />
                   Live Field Capture
-                </span>
-                <span className="font-mono text-[11px] text-white/70">
-                  Mekong · VN
+                </div>
+                <span className="absolute right-2.5 bottom-2.5 rounded-full bg-[#D4F257] px-2.5 py-0.5 text-xs font-extrabold text-[#0C261C]">
+                  Quảng Nam · VN
                 </span>
               </div>
 
-              <div className="mt-4 flex items-center gap-2 rounded-2xl bg-white/10 p-3">
-                <Mic className="h-4 w-4 shrink-0 text-[#D4F257]" aria-hidden="true" />
-                <div className="flex h-7 flex-1 items-center gap-1" aria-hidden="true">
-                  {WAVE_BARS.map((h, i) => (
-                    <motion.span
-                      key={i}
-                      animate={{
-                        scaleY: [0.45, h / 100, 0.55],
-                      }}
-                      transition={{
-                        duration: 1.1 + (i % 4) * 0.18,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
-                      className="h-full flex-1 origin-center rounded-full bg-[#D4F257]"
-                    />
-                  ))}
+              <div className="space-y-3 p-2.5 pt-3">
+                <div className="flex items-center gap-2 rounded-2xl bg-white/10 p-3">
+                  <Mic className="h-4 w-4 shrink-0 text-[#D4F257]" aria-hidden="true" />
+                  <div className="flex h-7 flex-1 items-center gap-1" aria-hidden="true">
+                    {WAVE_BARS.map((h, i) => (
+                      <motion.span
+                        key={i}
+                        animate={{
+                          scaleY: [0.45, h / 100, 0.55],
+                        }}
+                        transition={{
+                          duration: 1.1 + (i % 4) * 0.18,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }}
+                        className="h-full flex-1 origin-center rounded-full bg-[#D4F257]"
+                      />
+                    ))}
+                  </div>
+                  <span className="font-mono text-xs text-white/85">0:32</span>
                 </div>
-                <span className="font-mono text-[10px] text-white/80">0:32</span>
-              </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2.5 text-[11px]">
-                <div className="flex items-center gap-2 rounded-xl bg-white/8 px-3 py-2">
-                  <Camera className="h-3.5 w-3.5 text-[#7CECC5]" aria-hidden="true" />
-                  <span>Photo Sealed</span>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 font-medium">
+                    <Camera className="h-3.5 w-3.5 text-[#7CECC5]" aria-hidden="true" />
+                    <span>Photo Sealed</span>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 font-medium">
+                    <MapPin className="h-3.5 w-3.5 text-[#F4D37E]" aria-hidden="true" />
+                    <span>GPS ±3.1m</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 rounded-xl bg-white/8 px-3 py-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#F4D37E]" aria-hidden="true" />
-                  <span>GPS ±3.1m</span>
-                </div>
-              </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-white/14 pt-3 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#7CECC5]">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Reviewed 96%
-                </span>
-                <span className="font-mono font-bold text-[#D4F257]">
-                  Paid Instantly
-                </span>
+                <div className="flex items-center justify-between border-t border-white/14 pt-3 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#7CECC5]">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Reviewed 96%
+                  </span>
+                  <span className="font-bold text-[#D4F257]">
+                    Paid 355,880 VND
+                  </span>
+                </div>
               </div>
             </div>
           </motion.aside>

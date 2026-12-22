@@ -87,7 +87,7 @@ export function PacketForensicModal() {
                     {sample.id}
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       sample.stage === "CERTIFIED"
                         ? "bg-[#D4F257] text-[#0C261C]"
                         : sample.stage === "QUARANTINED"
@@ -213,7 +213,7 @@ export function PacketForensicModal() {
 
                 {sample.riskTriage.verifierRubric ? (
                   <div className="rounded-2xl border border-[#0E7490]/25 bg-white p-4 text-xs">
-                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#0E7490]">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#0E7490]">
                       <span>Rubric Quality Score</span>
                       <span>{sample.riskTriage.verifierRubric.totalPercent}%</span>
                     </div>
@@ -228,7 +228,7 @@ export function PacketForensicModal() {
 
                 <div className="rounded-2xl border border-[#0C261C]/12 bg-[#EFECE3] p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#0C261C]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0C261C]">
                       <FileKey2 className="h-3.5 w-3.5" aria-hidden="true" />
                       SHA-256 Digest
                     </span>
@@ -254,7 +254,7 @@ export function PacketForensicModal() {
                         <Wallet className="h-3.5 w-3.5 text-[#0D7A5F]" aria-hidden="true" />
                         {tx.id}
                       </span>
-                      <span className="font-mono text-[10px] uppercase text-[#0D7A5F]">
+                      <span className="text-xs font-medium text-[#0D7A5F]">
                         {tx.status}
                       </span>
                     </div>

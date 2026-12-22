@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowUpRight,
   Camera,
   CheckCircle2,
@@ -15,41 +17,304 @@ import {
   MapPin,
   Mic,
   Radio,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Wallet,
   WifiOff,
 } from "lucide-react";
 import { useClarifield } from "@/lib/clarifield-context";
+import { StackedPhotoDeck, type StackedPhotoItem } from "@/components/ui/stacked-photo-deck";
+import type {
+  MapDispatchArc,
+  MapGeofenceCircle,
+  MapRegionPin,
+} from "@/components/maps/RealCorridorMap";
 import { EXPO_EASE } from "@/components/ui/interactive-primitives";
 
+const RealCorridorMap = dynamic(
+  () => import("@/components/maps/RealCorridorMap"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[380px] w-full animate-pulse rounded-3xl bg-[#0C261C]/10" />
+    ),
+  }
+);
+
 const PAGE_NAV = [
-  { id: "step-01", num: "01", label: "Pick Locations" },
-  { id: "step-02", num: "02", label: "Build Survey" },
-  { id: "step-03", num: "03", label: "GPS & Consent" },
-  { id: "step-04", num: "04", label: "Budget & Go Live" },
-  { id: "step-05", num: "05", label: "Nearby Studies" },
-  { id: "step-06", num: "06", label: "Offline Capture" },
-  { id: "step-07", num: "07", label: "Fraud Filter" },
-  { id: "step-08", num: "08", label: "Quality Review" },
-  { id: "step-09", num: "09", label: "Payout & Exports" },
+  { id: "step-01", num: "1", label: "Pick Locations" },
+  { id: "step-02", num: "2", label: "Build Survey" },
+  { id: "step-03", num: "3", label: "GPS & Consent" },
+  { id: "step-04", num: "4", label: "Budget & Go Live" },
+  { id: "step-05", num: "5", label: "Nearby Studies" },
+  { id: "step-06", num: "6", label: "Offline Capture" },
+  { id: "step-07", num: "7", label: "Fraud Filter" },
+  { id: "step-08", num: "8", label: "Quality Review" },
+  { id: "step-09", num: "9", label: "Payout & Exports" },
 ] as const;
 
 const QUOTA_ROWS = [
-  { name: "Vietnam", sub: "Mekong & Highlands", pct: 86, fx: "VND", color: "#0D7A5F" },
-  { name: "Indonesia", sub: "Kalimantan & Java", pct: 74, fx: "IDR", color: "#15803D" },
-  { name: "Philippines", sub: "Mindanao Uplands", pct: 68, fx: "PHP", color: "#0E7490" },
-  { name: "Thailand", sub: "Chiang Mai Belt", pct: 58, fx: "THB", color: "#B45309" },
-  { name: "Kenya", sub: "Rift Valley", pct: 52, fx: "KES", color: "#0C261C" },
+  {
+    id: "vn",
+    name: "Vietnam",
+    sub: "Mekong & Quảng Nam",
+    pct: 86,
+    done: 215,
+    goal: 250,
+    fx: "VND",
+    color: "#0D7A5F",
+    lat: 12.6,
+    lng: 107.1,
+    zoom: 6,
+  },
+  {
+    id: "id",
+    name: "Indonesia",
+    sub: "Kalimantan & Java",
+    pct: 74,
+    done: 148,
+    goal: 200,
+    fx: "IDR",
+    color: "#15803D",
+    lat: -0.03,
+    lng: 109.34,
+    zoom: 6,
+  },
+  {
+    id: "ph",
+    name: "Philippines",
+    sub: "Mindanao Uplands",
+    pct: 68,
+    done: 102,
+    goal: 150,
+    fx: "PHP",
+    color: "#0E7490",
+    lat: 7.87,
+    lng: 125.09,
+    zoom: 6,
+  },
+  {
+    id: "th",
+    name: "Thailand",
+    sub: "Chiang Mai Belt",
+    pct: 58,
+    done: 70,
+    goal: 120,
+    fx: "THB",
+    color: "#B45309",
+    lat: 18.79,
+    lng: 98.98,
+    zoom: 6,
+  },
+  {
+    id: "ke",
+    name: "Kenya",
+    sub: "Rift Valley",
+    pct: 52,
+    done: 62,
+    goal: 120,
+    fx: "KES",
+    color: "#0C261C",
+    lat: -0.3,
+    lng: 36.08,
+    zoom: 6,
+  },
 ] as const;
 
-const QUALITY_BARS = [
-  { label: "Complete", score: "5/5", pct: 100, color: "#0E7490" },
-  { label: "Language", score: "5/5", pct: 100, color: "#0D7A5F" },
-  { label: "GPS & Photo", score: "5/5", pct: 100, color: "#15803D" },
-  { label: "Consent", score: "5/5", pct: 100, color: "#0C1720" },
-  { label: "Honesty", score: "4/5", pct: 80, color: "#B45309" },
+const SURVEY_TABS = [
+  {
+    id: "number",
+    label: "Number Range",
+    varName: "water_depth_cm",
+    prompt: "How deep is water below the soil surface?",
+    helper: "Valid range: 0 to 180 cm (outliers flagged automatically)",
+    bars: [
+      { label: "0-30", pct: 34 },
+      { label: "31-60", pct: 86 },
+      { label: "61-90", pct: 62 },
+      { label: "91-120", pct: 40 },
+      { label: "121+", pct: 18 },
+    ],
+  },
+  {
+    id: "voice",
+    label: "Voice & Photo",
+    varName: "farmer_voice_note",
+    prompt: "Record the farmer describing last season's rainfall.",
+    helper: "Native dialect audio clipped up to 45s with site photo",
+    bars: [
+      { label: "VN", pct: 92 },
+      { label: "ID", pct: 78 },
+      { label: "PH", pct: 70 },
+      { label: "TH", pct: 64 },
+      { label: "KE", pct: 55 },
+    ],
+  },
+  {
+    id: "check",
+    label: "Check Trap",
+    varName: "control_check_01",
+    prompt: "Hidden honesty check to spot rushed or copied entries.",
+    helper: "Failing holds payout automatically before money leaves escrow",
+    bars: [
+      { label: "Pass", pct: 90 },
+      { label: "Review", pct: 7 },
+      { label: "Held", pct: 3 },
+    ],
+  },
 ] as const;
+
+const GEOFENCE_VILLAGES = [
+  {
+    id: "mekong",
+    label: "Mekong Delta, VN",
+    lat: 10.0452,
+    lng: 105.7469,
+    radius: 650,
+    language: "Vietnamese",
+    script:
+      "Your voice and location stay anonymous for research. You may stop anytime or delete your answer within 90 days.",
+  },
+  {
+    id: "kalimantan",
+    label: "Kalimantan, ID",
+    lat: -0.0263,
+    lng: 109.3425,
+    radius: 850,
+    language: "Bahasa Indonesia",
+    script:
+      "Suara dan lokasi Anda tetap anonim untuk penelitian. Anda boleh berhenti kapan saja atau menghapus jawaban dalam 90 hari.",
+  },
+  {
+    id: "mindanao",
+    label: "Mindanao, PH",
+    lat: 7.8731,
+    lng: 125.0928,
+    radius: 750,
+    language: "Cebuano",
+    script:
+      "Ang imong tingog ug lokasyon magpabiling pribado para sa panukiduki. Pwede ka mohunong bisan kanus-a sulod sa 90 ka adlaw.",
+  },
+] as const;
+
+const DISPATCH_HUBS = [
+  { id: "sg", label: "Singapore Hub", lat: 1.3521, lng: 103.8198 },
+  { id: "gva", label: "Geneva Lab", lat: 46.2044, lng: 6.1432 },
+  { id: "nyc", label: "New York Team", lat: 40.7128, lng: -74.006 },
+];
+
+const DISPATCH_TARGETS: ReadonlyArray<MapRegionPin> = [
+  { id: "mekong", label: "Mekong", lat: 10.0452, lng: 105.7469, currency: "VND", scouts: 94, isLive: true },
+  { id: "namtramy", label: "Nam Trà My", lat: 15.0522, lng: 108.0815, currency: "VND", scouts: 42, isLive: true },
+  { id: "kalimantan", label: "Kalimantan", lat: -0.0263, lng: 109.3425, currency: "IDR", scouts: 64, isLive: true },
+  { id: "mindanao", label: "Mindanao", lat: 7.8731, lng: 125.0928, currency: "PHP", scouts: 48, isLive: true },
+  { id: "chiangmai", label: "Chiang Mai", lat: 18.7883, lng: 98.9853, currency: "THB", scouts: 39, isLive: true },
+  { id: "rift", label: "Rift Valley", lat: -0.3031, lng: 36.08, currency: "KES", scouts: 112, isLive: true },
+  { id: "cusco", label: "Cusco", lat: -13.5319, lng: -71.9675, currency: "PEN", scouts: 68, isLive: true },
+];
+
+const DISPATCH_ARCS: ReadonlyArray<MapDispatchArc> = [
+  { id: "a1", fromLat: 1.3521, fromLng: 103.8198, toLat: 10.0452, toLng: 105.7469, color: "#D4F257" },
+  { id: "a2", fromLat: 1.3521, fromLng: 103.8198, toLat: 15.0522, toLng: 108.0815, color: "#7CECC5" },
+  { id: "a3", fromLat: 1.3521, fromLng: 103.8198, toLat: -0.0263, toLng: 109.3425, color: "#D4F257" },
+  { id: "a4", fromLat: 1.3521, fromLng: 103.8198, toLat: 7.8731, toLng: 125.0928, color: "#7CECC5" },
+  { id: "a5", fromLat: 1.3521, fromLng: 103.8198, toLat: 18.7883, toLng: 98.9853, color: "#D4F257" },
+  { id: "a6", fromLat: 46.2044, fromLng: 6.1432, toLat: -0.3031, toLng: 36.08, color: "#6EE7EE" },
+  { id: "a7", fromLat: 40.7128, fromLng: -74.006, toLat: -13.5319, toLng: -71.9675, color: "#6EE7EE" },
+];
+
+const NEARBY_STACK_PHOTOS: ReadonlyArray<StackedPhotoItem> = [
+  {
+    id: "scout-art",
+    src: "/images/art-scout-community.jpg",
+    alt: "Hand painted illustration of a young scout interviewing an elder farmer in highland coffee and cacao terraces",
+    location: "Quảng Nam Highlands",
+    country: "Vietnam",
+    caption: "Trusted neighbor interview in native dialect",
+    tag: "Editorial Art",
+    payout: "355,880 VND",
+  },
+  {
+    id: "vn-portrait",
+    src: "/images/photos/vietnam-farmer-portrait.jpg",
+    alt: "Local rice farmer in central Vietnam",
+    location: "Hội An Basin",
+    country: "Vietnam",
+    caption: "Household water & crop adaptation check",
+    tag: "Verified Photo",
+    payout: "355,880 VND",
+  },
+  {
+    id: "mk-boats",
+    src: "/images/photos/mekong-cai-be-boats.jpg",
+    alt: "Boats on the Mekong River in Cai Be, Vietnam",
+    location: "Cái Bè River",
+    country: "Vietnam",
+    caption: "Mekong salinity & river market pricing",
+    tag: "Open Study",
+    payout: "355,880 VND",
+  },
+  {
+    id: "ph-terraces",
+    src: "/images/photos/philippines-upland-terraces.jpg",
+    alt: "Upland agricultural terraces near Mount Pulag in the Philippines",
+    location: "Mindanao & Uplands",
+    country: "Philippines",
+    caption: "Slope cacao & recovery survey",
+    tag: "Open Study",
+    payout: "867 PHP",
+  },
+  {
+    id: "th-tea",
+    src: "/images/photos/thailand-mae-salong-tea.jpg",
+    alt: "Tea slopes in northern Thailand",
+    location: "Chiang Rai Hills",
+    country: "Thailand",
+    caption: "Tea cooperative shade & climate log",
+    tag: "Open Study",
+    payout: "519 THB",
+  },
+];
+
+const OFFLINE_STACK_PHOTOS: ReadonlyArray<StackedPhotoItem> = [
+  {
+    id: "vn-paddy",
+    src: "/images/photos/vietnam-rice-farmers.jpg",
+    alt: "Vietnamese rice farmers working across flooded paddy fields",
+    location: "Mekong Polder",
+    country: "Vietnam",
+    caption: "Offline capture saved with GPS ±3.1m",
+    tag: "Offline Saved",
+  },
+  {
+    id: "id-water",
+    src: "/images/photos/indonesia-water-channel.jpg",
+    alt: "Traditional irrigation channel in Indonesia",
+    location: "Kapuas Basin",
+    country: "Indonesia",
+    caption: "Water depth photo & 38s voice note",
+    tag: "Queued to Sync",
+  },
+  {
+    id: "mk-veg",
+    src: "/images/photos/mekong-tien-giang-field.jpg",
+    alt: "Vegetable field in Tien Giang, Vietnam",
+    location: "Tiền Giang",
+    country: "Vietnam",
+    caption: "Soil check sealed with consent record",
+    tag: "Synced Ready",
+  },
+  {
+    id: "ke-farm",
+    src: "/images/photos/kenya-smallholder-farm.jpg",
+    alt: "Smallholder farm in Kenya",
+    location: "Rift Valley",
+    country: "Kenya",
+    caption: "Crop pest report queued without 4G",
+    tag: "Offline Saved",
+  },
+];
 
 const SCREEN_FUNNEL = [
   { label: "Packets received", count: "240", pct: 100, color: "#6EE7EE" },
@@ -58,20 +323,80 @@ const SCREEN_FUNNEL = [
   { label: "Passed check question", count: "216", pct: 90, color: "#10B981" },
 ] as const;
 
-const BROADCAST_PINS = [
-  { city: "Mekong", fx: "VND", x: 515, y: 120 },
-  { city: "Kalimantan", fx: "IDR", x: 540, y: 196 },
-  { city: "Mindanao", fx: "PHP", x: 648, y: 138 },
-  { city: "Chiang Mai", fx: "THB", x: 432, y: 106 },
-  { city: "Rift Valley", fx: "KES", x: 186, y: 175 },
-  { city: "Cusco", fx: "PEN", x: 96, y: 112 },
+const FLAGGED_REASONS = [
+  { id: "MK-109", issue: "GPS 2.4 km outside target village", action: "Paused for retake" },
+  { id: "ID-044", issue: "Duplicate photo detected", action: "Payment held" },
+  { id: "PH-212", issue: "Failed hidden check question", action: "Sent to review" },
+] as const;
+
+const REVIEW_PACKETS = [
+  {
+    id: "vn",
+    label: "Mekong · Vietnamese",
+    photo: "/images/photos/mekong-cai-be-boats.jpg",
+    scout: "Nguyễn Thảo",
+    quote: "Dry season river salinity arrived three weeks earlier than last year near the west gate.",
+    total: 96,
+    bars: [
+      { label: "Complete", score: "5/5", pct: 100, color: "#0E7490" },
+      { label: "Language", score: "5/5", pct: 100, color: "#0D7A5F" },
+      { label: "GPS & Photo", score: "5/5", pct: 100, color: "#15803D" },
+      { label: "Consent", score: "5/5", pct: 100, color: "#0C1720" },
+      { label: "Honesty", score: "4/5", pct: 80, color: "#B45309" },
+    ],
+  },
+  {
+    id: "id",
+    label: "Kalimantan · Bahasa",
+    photo: "/images/photos/indonesia-water-channel.jpg",
+    scout: "Budi Santoso",
+    quote: "Water level held 38 cm below the canal marker after morning rain across plot four.",
+    total: 98,
+    bars: [
+      { label: "Complete", score: "5/5", pct: 100, color: "#0E7490" },
+      { label: "Language", score: "5/5", pct: 100, color: "#0D7A5F" },
+      { label: "GPS & Photo", score: "5/5", pct: 100, color: "#15803D" },
+      { label: "Consent", score: "5/5", pct: 100, color: "#0C1720" },
+      { label: "Honesty", score: "5/5", pct: 100, color: "#10B981" },
+    ],
+  },
+  {
+    id: "ph",
+    label: "Mindanao · Cebuano",
+    photo: "/images/photos/philippines-upland-terraces.jpg",
+    scout: "Maricel Cruz",
+    quote: "Shade trees protected sixty percent of young cacao pods during the ridge windstorm.",
+    total: 92,
+    bars: [
+      { label: "Complete", score: "5/5", pct: 100, color: "#0E7490" },
+      { label: "Language", score: "4/5", pct: 80, color: "#0D7A5F" },
+      { label: "GPS & Photo", score: "5/5", pct: 100, color: "#15803D" },
+      { label: "Consent", score: "5/5", pct: 100, color: "#0C1720" },
+      { label: "Honesty", score: "4/5", pct: 80, color: "#B45309" },
+    ],
+  },
+] as const;
+
+const PAYOUT_CURRENCIES = [
+  { code: "VND", amount: "355,880 VND", region: "Vietnam" },
+  { code: "IDR", amount: "221,900 IDR", region: "Indonesia" },
+  { code: "PHP", amount: "809 PHP", region: "Philippines" },
+  { code: "THB", amount: "484 THB", region: "Thailand" },
+  { code: "KES", amount: "1,813 KES", region: "Kenya" },
+  { code: "PEN", amount: "52 PEN", region: "Peru" },
+] as const;
+
+const SAMPLE_EXPORT_ROWS = [
+  { id: "MK-201", region: "Mekong, VN", depth: "42 cm", gps: "±3.1m", score: "96%", paid: "355,880 VND" },
+  { id: "KL-088", region: "Kalimantan, ID", depth: "38 cm", gps: "±3.4m", score: "98%", paid: "221,900 IDR" },
+  { id: "MN-114", region: "Mindanao, PH", depth: "55 cm", gps: "±2.9m", score: "92%", paid: "809 PHP" },
 ] as const;
 
 function FloatingPageRail({ activeId }: { activeId: string }) {
   return (
     <nav
       aria-label="Story page navigation"
-      className="fixed top-1/2 right-5 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
+      className="fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
     >
       {PAGE_NAV.map((item) => {
         const active = activeId === item.id;
@@ -82,19 +407,19 @@ function FloatingPageRail({ activeId }: { activeId: string }) {
             className="group flex items-center gap-2.5"
           >
             <span
-              className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold transition-all ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                 active
-                  ? "bg-[#0C261C] text-[#D4F257] opacity-100"
-                  : "bg-white/90 text-[#0C261C] opacity-0 shadow-xs group-hover:opacity-100"
+                  ? "bg-[#0C261C] text-[#D4F257] opacity-100 shadow-md"
+                  : "bg-white/95 text-[#0C261C] opacity-0 shadow-xs group-hover:opacity-100"
               }`}
             >
-              {item.num} · {item.label}
+              {item.num}. {item.label}
             </span>
             <span
               className={`block rounded-full border transition-all ${
                 active
                   ? "h-3.5 w-3.5 border-[#0C261C] bg-[#D4F257] shadow-sm"
-                  : "h-2.5 w-2.5 border-[#0C261C]/35 bg-white/75 group-hover:bg-[#0D7A5F]"
+                  : "h-2.5 w-2.5 border-[#0C261C]/35 bg-white/80 group-hover:bg-[#0D7A5F]"
               }`}
             />
           </a>
@@ -107,6 +432,13 @@ function FloatingPageRail({ activeId }: { activeId: string }) {
 export function StorytellingFeatureQuest() {
   const { openAuthModal, currentUser } = useClarifield();
   const [activeId, setActiveId] = useState<string>("step-01");
+  const [selectedQuotaId, setSelectedQuotaId] = useState<string>("vn");
+  const [activeSurveyTab, setActiveSurveyTab] = useState<string>("number");
+  const [selectedVillageId, setSelectedVillageId] = useState<string>("mekong");
+  const [budgetSamples, setBudgetSamples] = useState<number>(250);
+  const [offlineSynced, setOfflineSynced] = useState<boolean>(false);
+  const [selectedReviewId, setSelectedReviewId] = useState<string>("vn");
+  const [selectedCurrency, setSelectedCurrency] = useState<string>("VND");
 
   useEffect(() => {
     const sections = PAGE_NAV.map((p) => document.getElementById(p.id)).filter(
@@ -123,475 +455,442 @@ export function StorytellingFeatureQuest() {
           setActiveId(visible[0].target.id);
         }
       },
-      { threshold: [0.35, 0.55, 0.75] }
+      { threshold: [0.3, 0.55] }
     );
 
     sections.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
   }, []);
 
+  const selectedQuota =
+    QUOTA_ROWS.find((q) => q.id === selectedQuotaId) ?? QUOTA_ROWS[0];
+  const activeSurvey =
+    SURVEY_TABS.find((t) => t.id === activeSurveyTab) ?? SURVEY_TABS[0];
+  const selectedVillage =
+    GEOFENCE_VILLAGES.find((v) => v.id === selectedVillageId) ?? GEOFENCE_VILLAGES[0];
+  const activeReview =
+    REVIEW_PACKETS.find((r) => r.id === selectedReviewId) ?? REVIEW_PACKETS[0];
+  const activeCurrency =
+    PAYOUT_CURRENCIES.find((c) => c.code === selectedCurrency) ?? PAYOUT_CURRENCIES[0];
+
+  const step1Pins: MapRegionPin[] = QUOTA_ROWS.map((r) => ({
+    id: r.id,
+    label: r.name,
+    subLabel: `${r.done}/${r.goal} target interviews (${r.pct}%)`,
+    lat: r.lat,
+    lng: r.lng,
+    currency: r.fx,
+    isActive: r.id === selectedQuotaId,
+    isLive: true,
+  }));
+
+  const villageGeofences: MapGeofenceCircle[] = [
+    {
+      id: `vf-${selectedVillage.id}`,
+      lat: selectedVillage.lat,
+      lng: selectedVillage.lng,
+      radiusMeters: selectedVillage.radius,
+      color: "#B84623",
+      fillColor: "#E85334",
+      fillOpacity: 0.16,
+      label: `Verified GPS zone (${selectedVillage.radius}m radius)`,
+    },
+  ];
+
+  const totalBudgetUsd = budgetSamples * 18;
+  const scoutShareUsd = Math.round(totalBudgetUsd * 0.78);
+  const reviewerShareUsd = Math.round(totalBudgetUsd * 0.16);
+  const feeShareUsd = totalBudgetUsd - scoutShareUsd - reviewerShareUsd;
+
   return (
     <div id="journey" className="relative">
       <FloatingPageRail activeId={activeId} />
 
       {/* =================================================================
-          PAGE 01 · PICK LOCATIONS & SAMPLE SIZE (Risograph Cartography)
+          STEP 1 · PICK LOCATIONS & FAIR SAMPLE GOALS (Real Interactive Map)
           ================================================================= */}
       <section
         id="step-01"
         className="riso-grain flex min-h-[100svh] items-center bg-[#FAF6ED] py-24 text-[#0C261C]"
       >
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EXPO_EASE }}
-            className="space-y-6 lg:col-span-5"
-          >
-            <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#0D7A5F]">
-              Page 01 of 09 · Research Team
+        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-5">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#E5F1EA] px-4 py-1.5 text-sm font-semibold text-[#0D7A5F]">
+              Step 1 of 9 · Research Team
             </span>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Pick locations{" "}
               <span className="font-editorial block font-normal italic marker-citron text-[#0C261C]">
                 &amp; fair sample goals.
               </span>
             </h2>
-            <p className="max-w-md text-[17px] leading-relaxed text-[#0C261C]/75">
-              Balance quotas across villages, islands, and households so your
-              study reflects{" "}
-              <strong className="text-[#0C261C]">every community</strong>, not
-              just towns near highways.
+            <p className="max-w-md text-[17px] leading-relaxed text-[#0C261C]/78">
+              Click any country below to zoom the real map and inspect how village quotas balance across Southeast Asia and global corridors.
             </p>
 
-            {/* Compact Quota Dashboard */}
-            <div className="space-y-3 border-t border-[#0C261C]/15 pt-5">
-              {QUOTA_ROWS.map((row, idx) => (
-                <div key={row.name} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span>
-                      {row.name}{" "}
-                      <span className="font-normal text-[#0C261C]/58">
-                        · {row.sub}
+            {/* Interactive Quota Dashboard (Explicit CSS Widths, Always Filled) */}
+            <div className="space-y-2.5 rounded-3xl bg-white p-5 shadow-md">
+              {QUOTA_ROWS.map((row) => {
+                const active = row.id === selectedQuotaId;
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => setSelectedQuotaId(row.id)}
+                    className={`block w-full rounded-2xl p-2.5 text-left transition-colors cursor-pointer ${
+                      active ? "bg-[#E5F1EA]" : "hover:bg-[#FAF6ED]"
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between text-sm font-bold">
+                      <span>
+                        {row.name}{" "}
+                        <span className="font-normal text-[#0C261C]/62">
+                          ({row.sub})
+                        </span>
                       </span>
-                    </span>
-                    <span className="font-mono text-[#0C261C]/70">
-                      {row.pct}% · {row.fx}
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-[#0C261C]/8">
-                    <motion.div
-                      initial={{ scaleX: 0 }}
-                      whileInView={{ scaleX: row.pct / 100 }}
-                      viewport={{ once: false, amount: 0.35 }}
-                      transition={{
-                        duration: 0.65,
-                        delay: idx * 0.06,
-                        ease: EXPO_EASE,
-                      }}
-                      style={{
-                        backgroundColor: row.color,
-                        transformOrigin: "left",
-                      }}
-                      className="h-full rounded-full"
-                    />
-                  </div>
-                </div>
-              ))}
+                      <span className="font-mono text-xs text-[#0D7A5F]">
+                        {row.done}/{row.goal} · {row.pct}%
+                      </span>
+                    </div>
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#0C261C]/10">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${row.pct}%`,
+                          backgroundColor: row.color,
+                        }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94, rotate: -1.5 }}
-            whileInView={{ opacity: 1, scale: 1, rotate: -0.6 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.72, ease: EXPO_EASE }}
-            className="lg:col-span-7"
-          >
-            <div className="overflow-hidden rounded-[30px] shadow-2xl">
-              <Image
-                src="/images/art-sea-map-collage.jpg"
-                alt="Warm risograph botanical cartography illustrating Southeast Asian river deltas and highlands"
-                width={960}
-                height={540}
-                sizes="(max-width: 1024px) 100vw, 720px"
-                className="h-auto w-full object-cover"
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-[28px] border border-[#0C261C]/12 bg-white p-3 shadow-xl">
+              <RealCorridorMap
+                center={[selectedQuota.lat, selectedQuota.lng]}
+                zoom={selectedQuota.zoom}
+                theme="light"
+                heightClassName="h-[400px] sm:h-[460px]"
+                regions={step1Pins}
+                onSelectRegion={(id) => setSelectedQuotaId(id)}
               />
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1 text-sm">
+                <span className="font-bold text-[#0C261C]">
+                  Focused: {selectedQuota.name} ({selectedQuota.sub})
+                </span>
+                <span className="font-semibold text-[#0D7A5F]">
+                  Local currency: {selectedQuota.fx}
+                </span>
+              </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 02 · BUILD YOUR SURVEY (Tactile Layered Index Card Studio)
+          STEP 2 · BUILD YOUR SURVEY (Interactive Designer & Live Chart)
           ================================================================= */}
       <section
         id="step-02"
         className="flex min-h-[100svh] items-center bg-[#E5F1EA] py-24 text-[#0C261C]"
       >
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          {/* Left Layered Survey Card Deck */}
-          <div className="order-2 space-y-4 lg:order-1 lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, x: -24, rotate: -1 }}
-              whileInView={{ opacity: 1, x: 0, rotate: -0.8 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.55, ease: EXPO_EASE }}
-              className="rounded-3xl bg-white p-6 shadow-md"
-            >
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="font-mono text-[#0D7A5F]">NUMBER RANGE</span>
-                <span className="rounded-full bg-[#E5F1EA] px-3 py-0.5 font-mono text-[10px]">
-                  water_depth_cm
-                </span>
-              </div>
-              <p className="font-display mt-2 text-xl font-extrabold">
-                How deep is water below the soil surface?
-              </p>
-              <div className="mt-3 flex items-center gap-3 font-mono text-xs text-[#0C261C]/70">
-                <span className="rounded-lg bg-[#FAF6ED] px-3 py-1.5 font-bold">
-                  42 cm
-                </span>
-                <span className="text-emerald-700">Valid range: 0 to 180 cm</span>
-              </div>
-            </motion.div>
+        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
+          {/* Interactive Survey & Response Dashboard */}
+          <div className="order-2 rounded-3xl bg-white p-6 shadow-xl sm:p-7 lg:order-1 lg:col-span-7">
+            <div className="flex flex-wrap gap-2 border-b border-[#0C261C]/10 pb-4">
+              {SURVEY_TABS.map((tab) => {
+                const active = tab.id === activeSurveyTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveSurveyTab(tab.id)}
+                    className={`min-h-[40px] rounded-full px-4 text-sm font-bold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#0C261C] text-[#D4F257]"
+                        : "bg-[#E5F1EA] text-[#0C261C] hover:bg-[#D2E7DA]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, x: 24, rotate: 1 }}
-              whileInView={{ opacity: 1, x: 0, rotate: 0.6 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.6, delay: 0.08, ease: EXPO_EASE }}
-              className="rounded-3xl bg-[#0C261C] p-6 text-[#FAF7F0] shadow-lg sm:ml-8"
-            >
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="font-mono text-[#D4F257]">
-                  VOICE ANSWER + SITE PHOTO
-                </span>
-                <span className="inline-flex items-center gap-2 text-[#7CECC5]">
-                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="font-display mt-2 text-xl font-extrabold">
-                Record the farmer in their own language.
-              </p>
-              <p className="mt-1 text-xs text-white/70">
-                Every column exports ready for Excel, Stata, or R.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20, rotate: -0.5 }}
-              whileInView={{ opacity: 1, y: 0, rotate: -0.4 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.6, delay: 0.14, ease: EXPO_EASE }}
-              className="rounded-3xl border-2 border-amber-400 bg-[#FFF8E6] p-6 text-[#451A03] shadow-sm sm:mr-6"
-            >
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="inline-flex items-center gap-1.5 font-mono text-amber-900">
+            <div className="mt-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F1EA] px-3 py-1 text-xs font-bold text-[#0D7A5F]">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  CHECK QUESTION (HIDDEN)
+                  {activeSurvey.label}
                 </span>
-                <span className="font-mono text-[10px] text-amber-800">
-                  AUTO QUALITY TRAP
+                <span className="rounded-lg bg-[#FAF6ED] px-3 py-1 font-mono text-xs font-bold text-[#0C261C]/80">
+                  {activeSurvey.varName}
                 </span>
               </div>
-              <p className="mt-2 text-sm font-bold">
-                Catches fake or rushed answers automatically before payout.
+
+              <p className="font-display text-2xl font-extrabold text-[#0C261C]">
+                {activeSurvey.prompt}
               </p>
-            </motion.div>
+              <p className="text-sm text-[#0C261C]/70">{activeSurvey.helper}</p>
+
+              {/* Live Explicit-Height Distribution Histogram */}
+              <div className="rounded-2xl bg-[#FAF6ED] p-5">
+                <div className="mb-3 flex items-center justify-between text-xs font-bold text-[#0C261C]/72">
+                  <span>Live answer preview</span>
+                  <span className="text-[#0D7A5F]">Ready for Excel, Stata &amp; R</span>
+                </div>
+                <div className="flex h-36 items-end justify-between gap-3 border-b border-[#0C261C]/12 pb-2">
+                  {activeSurvey.bars.map((bar) => (
+                    <div
+                      key={bar.label}
+                      className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                    >
+                      <span className="font-mono text-xs font-bold text-[#0C261C]">
+                        {bar.pct}%
+                      </span>
+                      <div
+                        className="w-full max-w-[60px] rounded-t-xl bg-gradient-to-t from-[#0D7A5F] to-[#34D399] transition-all duration-500"
+                        style={{ height: `${Math.max(12, bar.pct * 0.8)}%` }}
+                      />
+                      <span className="text-xs font-semibold text-[#0C261C]/72">
+                        {bar.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Right Copy */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EXPO_EASE }}
-            className="order-1 space-y-6 lg:order-2 lg:col-span-5"
-          >
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#0D7A5F]">
-              Page 02 of 09 · Survey Builder
+          <div className="order-1 space-y-6 lg:order-2 lg:col-span-5">
+            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#0D7A5F] shadow-xs">
+              Step 2 of 9 · Survey Builder
             </span>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Ask clearly.{" "}
               <span className="font-editorial block font-normal italic marker-sun text-[#0C261C]">
                 Verify every reply.
               </span>
             </h2>
             <p className="max-w-md text-[17px] leading-relaxed text-[#0C261C]/78">
-              Mix multiple choice, 1 to 5 ratings, numbers, voice notes, and
-              photos in minutes. Or type one sentence and let{" "}
+              Mix multiple choice, 1 to 5 ratings, numbers, voice notes, and photos in minutes. Or type one sentence and let{" "}
               <strong>AI Survey Maker</strong> draft it for you.
             </p>
-            <div className="flex flex-wrap gap-2 text-xs font-bold">
-              <span className="rounded-full bg-white px-3.5 py-1.5 shadow-xs">
+            <div className="flex flex-wrap gap-2 text-sm font-semibold">
+              <span className="rounded-full bg-white px-4 py-1.5 shadow-xs">
                 Multiple Choice
               </span>
-              <span className="rounded-full bg-white px-3.5 py-1.5 shadow-xs">
+              <span className="rounded-full bg-white px-4 py-1.5 shadow-xs">
                 1 to 5 Rating
               </span>
-              <span className="rounded-full bg-white px-3.5 py-1.5 shadow-xs">
+              <span className="rounded-full bg-white px-4 py-1.5 shadow-xs">
                 Number Range
               </span>
-              <span className="rounded-full bg-white px-3.5 py-1.5 shadow-xs">
+              <span className="rounded-full bg-white px-4 py-1.5 shadow-xs">
                 Voice &amp; Photo Proof
               </span>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 03 · SET GPS ZONE & CONSENT (Sunlit Editorial Poster)
+          STEP 3 · GPS ZONE & CLEAR CONSENT (Real Zoomed Village Map)
           ================================================================= */}
       <section
         id="step-03"
         className="flex min-h-[100svh] items-center bg-[#F6EAD9] py-24 text-[#261610]"
       >
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EXPO_EASE }}
-            className="space-y-6 lg:col-span-5"
-          >
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#B84623]">
-              Page 03 of 09 · Safety &amp; Ethics
+        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-5">
+            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#B84623] shadow-xs">
+              Step 3 of 9 · Safety &amp; Ethics
             </span>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Right place.{" "}
               <span className="font-editorial block font-normal italic marker-coral text-[#261610]">
                 Clear consent first.
               </span>
             </h2>
-            <p className="max-w-md text-[17px] leading-relaxed text-[#261610]/78">
-              Set a GPS map zone around your target villages and require{" "}
-              <strong>local language consent</strong> before question one ever
-              opens.
+            <p className="max-w-md text-[17px] leading-relaxed text-[#261610]/80">
+              Draw a real metric GPS zone around your target villages and require{" "}
+              <strong>local language consent</strong> before question one ever opens.
             </p>
-            <div className="flex flex-wrap gap-6 border-t border-[#261610]/15 pt-5 text-xs font-bold">
-              <div>
-                <div className="font-display text-3xl font-extrabold text-[#B84623]">
-                  ±150m
-                </div>
-                <div className="text-[#261610]/65">GPS Map Zone</div>
-              </div>
-              <div>
-                <div className="font-display text-3xl font-extrabold text-[#0C261C]">
-                  90 days
-                </div>
-                <div className="text-[#261610]/65">Participant Opt Out</div>
-              </div>
-            </div>
-          </motion.div>
 
-          {/* Animated Concentric Radar + Consent Seal */}
-          <div className="grid gap-6 sm:grid-cols-12 sm:items-center lg:col-span-7">
-            <div className="flex justify-center sm:col-span-6">
-              <svg viewBox="0 0 260 260" className="h-64 w-64" aria-hidden="true">
-                <circle
-                  cx="130"
-                  cy="130"
-                  r="116"
-                  fill="none"
-                  stroke="rgba(184,70,35,0.22)"
-                  strokeDasharray="6 6"
-                  strokeWidth="1.5"
-                />
-                <motion.circle
-                  cx="130"
-                  cy="130"
-                  r="82"
-                  fill="rgba(184,70,35,0.09)"
-                  stroke="#B84623"
-                  strokeWidth="2.5"
-                  animate={{ scale: [0.92, 1.08, 0.92], opacity: [0.65, 1, 0.65] }}
-                  transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-                  style={{ transformOrigin: "130px 130px" }}
-                />
-                <circle cx="130" cy="130" r="42" fill="rgba(13,122,95,0.16)" stroke="#0D7A5F" strokeWidth="1.5" />
-                <circle cx="130" cy="130" r="8" fill="#0C261C" />
-                <circle cx="158" cy="108" r="6" fill="#10B981" />
-                <text x="130" y="248" textAnchor="middle" fill="#261610" fontFamily="monospace" fontSize="11" fontWeight="700">
-                  VERIFIED GPS ZONE
-                </text>
-              </svg>
+            {/* Village Consent Switcher */}
+            <div className="flex flex-wrap gap-2">
+              {GEOFENCE_VILLAGES.map((v) => {
+                const active = v.id === selectedVillageId;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setSelectedVillageId(v.id)}
+                    className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#B84623] text-white"
+                        : "bg-white text-[#261610] hover:bg-[#FFFDF8]"
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, rotate: 2, y: 16 }}
-              whileInView={{ opacity: 1, rotate: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.6, ease: EXPO_EASE }}
-              className="space-y-4 rounded-3xl bg-[#FFFDF8] p-6 shadow-xl sm:col-span-6"
-            >
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F1EA] px-3 py-1 font-mono text-[10px] font-bold text-[#0D7A5F]">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                CONSENT SEALED
-              </span>
-              <p className="font-editorial text-lg italic leading-relaxed text-[#0C261C]">
-                &ldquo;Your voice and location stay anonymous for research. You
-                may stop anytime or delete your answer within 90 days.&rdquo;
+            <div className="rounded-3xl bg-[#FFFDF8] p-5 shadow-lg">
+              <div className="flex items-center justify-between text-xs font-bold text-[#0D7A5F]">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Consent Script · {selectedVillage.language}
+                </span>
+                <span className="text-[#261610]/60">90 day opt out</span>
+              </div>
+              <p className="font-editorial mt-3 text-lg italic leading-relaxed text-[#0C261C]">
+                &ldquo;{selectedVillage.script}&rdquo;
               </p>
-              <p className="font-mono text-[11px] text-[#261610]/60">
-                Vietnamese · Indonesian · Cebuano · Thai · Swahili
-              </p>
-            </motion.div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-[28px] border border-[#261610]/12 bg-white p-3 shadow-xl">
+              <RealCorridorMap
+                center={[selectedVillage.lat, selectedVillage.lng]}
+                zoom={13}
+                theme="light"
+                heightClassName="h-[400px] sm:h-[450px]"
+                geofenceCircles={villageGeofences}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1 text-sm">
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#B84623]">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                  {selectedVillage.label} ({selectedVillage.radius}m fence)
+                </span>
+                <span className="font-mono text-xs text-[#261610]/65">
+                  {selectedVillage.lat.toFixed(4)}°, {selectedVillage.lng.toFixed(4)}°
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 04 · FUND BUDGET & GO LIVE (Deep Rainforest Data Cinema)
+          STEP 4 · BUDGET & LIVE DISPATCH (Real Dark Map + Geodesic Arcs)
           ================================================================= */}
       <section
         id="step-04"
         className="relative flex min-h-[100svh] items-center overflow-hidden bg-[#082017] py-24 text-[#F5F8F4]"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_35%,rgba(212,242,87,0.14),transparent_58%)]"
-        />
-        <div className="relative z-10 mx-auto w-full max-w-[1320px] space-y-12 px-5 sm:px-8">
+        <div className="relative z-10 mx-auto w-full max-w-[1320px] space-y-8 px-5 sm:px-8">
           <div className="grid items-end gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#D4F257]">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-[#D4F257]">
                 <Radio className="h-4 w-4 animate-pulse" aria-hidden="true" />
-                Page 04 of 09 · Go Live
+                Step 4 of 9 · Go Live Worldwide
               </span>
-              <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+              <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
                 Lock the budget.{" "}
                 <span className="font-editorial font-normal italic text-[#7CECC5]">
                   Reach scouts in seconds.
                 </span>
               </h2>
-              <p className="max-w-xl text-[17px] leading-relaxed text-white/80">
-                No hidden middlemen. Every study shows the exact split before
-                publishing live to local scouts across Southeast Asia and global
-                hubs.
+              <p className="max-w-xl text-[17px] leading-relaxed text-white/82">
+                No hidden middlemen. Every study shows the exact split before publishing live to local scouts across Southeast Asia and global hubs.
               </p>
             </div>
 
-            {/* Budget Split Stacked Bar */}
-            <div className="space-y-3 rounded-3xl border border-white/15 bg-white/6 p-6 backdrop-blur-sm lg:col-span-5">
-              <div className="flex items-baseline justify-between">
-                <span className="font-mono text-xs text-white/65">
-                  Where every $100 goes
+            {/* Interactive Budget Split Calculator Dashboard */}
+            <div className="space-y-4 rounded-3xl border border-white/15 bg-white/8 p-6 backdrop-blur-sm lg:col-span-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90">
+                  <Lock className="h-4 w-4 text-[#7CECC5]" aria-hidden="true" />
+                  Budget Split Calculator
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#7CECC5]">
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  PROTECTED
-                </span>
+                <div className="flex gap-1.5">
+                  {[100, 250, 500].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setBudgetSamples(n)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                        budgetSamples === n
+                          ? "bg-[#D4F257] text-[#0C261C]"
+                          : "bg-white/12 text-white hover:bg-white/22"
+                      }`}
+                    >
+                      {n} interviews
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex h-5 w-full overflow-hidden rounded-full">
-                <div className="h-full w-[78%] bg-[#D4F257]" title="Scout payout 78%" />
-                <div className="h-full w-[16%] bg-[#7CECC5]" title="Reviewer 16%" />
-                <div className="h-full w-[6%] bg-[#6EE7EE]" title="Platform 6%" />
+
+              <p className="font-display text-3xl font-extrabold text-[#D4F257]">
+                ${totalBudgetUsd.toLocaleString("en-US")} locked
+              </p>
+
+              <div className="flex h-4 w-full overflow-hidden rounded-full">
+                <div className="h-full bg-[#D4F257]" style={{ width: "78%" }} />
+                <div className="h-full bg-[#7CECC5]" style={{ width: "16%" }} />
+                <div className="h-full bg-[#6EE7EE]" style={{ width: "6%" }} />
               </div>
-              <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px]">
-                <span className="text-[#D4F257]">78% Scout Payout</span>
-                <span className="text-[#7CECC5]">16% Reviewer</span>
-                <span className="text-[#6EE7EE]">6% Fee</span>
+
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <div className="font-bold text-[#D4F257]">
+                    ${scoutShareUsd.toLocaleString("en-US")}
+                  </div>
+                  <div className="text-white/70">Scout 78%</div>
+                </div>
+                <div>
+                  <div className="font-bold text-[#7CECC5]">
+                    ${reviewerShareUsd.toLocaleString("en-US")}
+                  </div>
+                  <div className="text-white/70">Reviewer 16%</div>
+                </div>
+                <div>
+                  <div className="font-bold text-[#6EE7EE]">
+                    ${feeShareUsd.toLocaleString("en-US")}
+                  </div>
+                  <div className="text-white/70">Platform 6%</div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Geodesic Broadcast Map */}
-          <div className="overflow-hidden border-y border-white/15 py-4">
-            <svg viewBox="0 0 760 250" className="h-[220px] w-full sm:h-[260px]" aria-hidden="true">
-              <circle cx="380" cy="188" r="10" fill="#D4F257" />
-              <text
-                x="380"
-                y="222"
-                textAnchor="middle"
-                fill="#D4F257"
-                fontFamily="monospace"
-                fontSize="11"
-                fontWeight="700"
-              >
-                LIVE STUDY DISPATCH
-              </text>
-              {BROADCAST_PINS.map((pin, idx) => (
-                <g key={pin.city}>
-                  <motion.path
-                    d={`M 380 188 Q ${(380 + pin.x) / 2} ${Math.min(pin.y, 188) - 54} ${pin.x} ${pin.y}`}
-                    fill="none"
-                    stroke={idx < 4 ? "#D4F257" : "#6EE7EE"}
-                    strokeWidth="2.2"
-                    strokeOpacity="0.88"
-                    initial={{ pathLength: 0 }}
-                    whileInView={{ pathLength: 1 }}
-                    viewport={{ once: false, amount: 0.25 }}
-                    transition={{
-                      duration: 0.85,
-                      delay: idx * 0.1,
-                      ease: EXPO_EASE,
-                    }}
-                  />
-                  <circle
-                    cx={pin.x}
-                    cy={pin.y}
-                    r="6"
-                    fill={idx < 4 ? "#7CECC5" : "#6EE7EE"}
-                  />
-                  <text
-                    x={pin.x}
-                    y={pin.y - 14}
-                    textAnchor="middle"
-                    fill="#F8FAFC"
-                    fontFamily="monospace"
-                    fontSize="11"
-                    fontWeight="700"
-                  >
-                    {pin.city} · {pin.fx}
-                  </text>
-                </g>
-              ))}
-            </svg>
+          {/* REAL World / SEA Cartographic Dispatch Map with Geodesic Arcs */}
+          <div className="overflow-hidden rounded-[28px] border border-white/15 bg-[#091520] p-3 shadow-2xl">
+            <RealCorridorMap
+              center={[12, 62]}
+              zoom={3}
+              theme="dark"
+              heightClassName="h-[380px] sm:h-[430px]"
+              hubMarkers={DISPATCH_HUBS}
+              regions={DISPATCH_TARGETS}
+              dispatchArcs={DISPATCH_ARCS}
+            />
           </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 05 · NEARBY STUDIES (Sunlit Gouache Documentary Spread)
+          STEP 5 · NEARBY STUDIES (Stacked Photo Deck + Live Scout Board)
           ================================================================= */}
       <section
         id="step-05"
         className="flex min-h-[100svh] items-center bg-[#FFF9F2] py-24 text-[#0C261C]"
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.68, ease: EXPO_EASE }}
-            className="lg:col-span-7"
-          >
-            <div className="overflow-hidden rounded-[30px] shadow-2xl">
-              <Image
-                src="/images/art-scout-community.jpg"
-                alt="Hand painted editorial illustration of a local Southeast Asian scout listening to a village farmer"
-                width={960}
-                height={540}
-                sizes="(max-width: 1024px) 100vw, 720px"
-                className="h-auto w-full object-cover"
-              />
-            </div>
-          </motion.div>
+          <div className="lg:col-span-7">
+            <StackedPhotoDeck items={NEARBY_STACK_PHOTOS} tone="light" />
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EXPO_EASE }}
-            className="space-y-6 lg:col-span-5"
-          >
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#166534]">
-              Page 05 of 09 · Nearby Studies
+          <div className="space-y-6 lg:col-span-5">
+            <span className="inline-flex items-center rounded-full bg-[#E5F1EA] px-4 py-1.5 text-sm font-semibold text-[#166534]">
+              Step 5 of 9 · Nearby Studies
             </span>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Trusted neighbors{" "}
@@ -599,329 +898,373 @@ export function StorytellingFeatureQuest() {
                 join nearby studies.
               </span>
             </h2>
-            <p className="text-[17px] leading-relaxed text-[#0C261C]/76">
-              Scouts browse studies matching their language and region, pass a
-              quick 3 question readiness quiz, and see take home pay upfront.
+            <p className="text-[17px] leading-relaxed text-[#0C261C]/78">
+              Flip through real field cards from our active Southeast Asia network. Scouts pick studies matching their dialect and see take home pay upfront.
             </p>
 
-            {/* Compact Phone Mission Preview */}
-            <div className="space-y-3 rounded-3xl border border-[#0C261C]/12 bg-white p-5 shadow-md">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-emerald-700">● Open Nearby</span>
-                <span className="font-mono text-[#0C261C]/55">3 Quiz Checks</span>
+            {/* Enriched Live Scout Study Board Dashboard */}
+            <div className="space-y-4 rounded-3xl border border-[#0C261C]/12 bg-white p-5 shadow-md">
+              <div className="flex items-center justify-between text-sm font-bold">
+                <span className="text-emerald-700">● Open Nearby Now</span>
+                <span className="text-xs text-[#0C261C]/60">3 quick quiz checks</span>
               </div>
-              <div className="divide-y divide-[#0C261C]/10 text-xs">
-                <div className="flex items-center justify-between py-2.5">
-                  <span className="font-bold">Mekong Salinity Check</span>
-                  <span className="font-mono font-extrabold text-[#0D7A5F]">
-                    355,880 VND
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-2.5">
-                  <span className="font-bold">Kalimantan Peat Station</span>
-                  <span className="font-mono font-extrabold text-[#0D7A5F]">
-                    253,600 IDR
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-2.5">
-                  <span className="font-bold">Mindanao Cacao Survey</span>
-                  <span className="font-mono font-extrabold text-[#0D7A5F]">
-                    867 PHP
-                  </span>
-                </div>
+              <div className="space-y-3.5">
+                {[
+                  { title: "Mekong Salinity Check", pay: "355,880 VND", pct: 82 },
+                  { title: "Kalimantan Peat Station", pay: "253,600 IDR", pct: 64 },
+                  { title: "Mindanao Cacao Survey", pay: "867 PHP", pct: 48 },
+                ].map((study) => (
+                  <div key={study.title} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm font-bold">
+                      <span>{study.title}</span>
+                      <span className="font-mono text-xs text-[#0D7A5F]">
+                        {study.pay}
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#0C261C]/10">
+                      <div
+                        className="h-full rounded-full bg-[#0D7A5F]"
+                        style={{ width: `${study.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 06 · OFFLINE RECORDING (Field Polaroid Collage)
+          STEP 6 · OFFLINE RECORDING (Field Photo Stack + Offline Queue)
           ================================================================= */}
       <section
         id="step-06"
         className="flex min-h-[100svh] items-center bg-[#0F261C] py-24 text-[#F5F8F4]"
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EXPO_EASE }}
-            className="space-y-6 lg:col-span-5"
-          >
-            <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
+          <div className="space-y-6 lg:col-span-5">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-amber-300">
               <WifiOff className="h-4 w-4" aria-hidden="true" />
-              Page 06 of 09 · Record Offline
+              Step 6 of 9 · Record Offline
             </span>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Zero signal.{" "}
               <span className="font-editorial block font-normal italic text-[#D4F257]">
                 Zero lost stories.
               </span>
             </h2>
-            <p className="max-w-md text-[17px] leading-relaxed text-white/80">
-              Record clear 45 second voice clips, snap site photos, and lock GPS
-              completely offline. Everything saves safely and syncs once back in
-              town.
+            <p className="max-w-md text-[17px] leading-relaxed text-white/82">
+              Record 45 second voice clips, snap site photos, and lock GPS completely offline. Everything saves safely and syncs once back in town.
             </p>
-            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5 text-xs">
-              <div>
-                <Mic className="mb-1.5 h-5 w-5 text-[#D4F257]" aria-hidden="true" />
-                <div className="font-bold">45s Voice</div>
-              </div>
-              <div>
-                <Camera className="mb-1.5 h-5 w-5 text-[#7CECC5]" aria-hidden="true" />
-                <div className="font-bold">Site Photo</div>
-              </div>
-              <div>
-                <MapPin className="mb-1.5 h-5 w-5 text-[#6EE7EE]" aria-hidden="true" />
-                <div className="font-bold">Saved GPS</div>
-              </div>
-            </div>
-          </motion.div>
 
-          {/* Polaroid Trail Collage */}
-          <motion.div
-            initial={{ opacity: 0, rotate: -4, y: 24 }}
-            whileInView={{ opacity: 1, rotate: -2, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.72, ease: EXPO_EASE }}
-            className="flex justify-center lg:col-span-7"
-          >
-            <div className="polaroid-card relative w-full max-w-lg text-[#0C261C]">
-              <div
-                aria-hidden="true"
-                className="absolute -top-3 left-1/2 h-6 w-28 -translate-x-1/2 rotate-[-1.5deg] bg-[#F4D37E]/80 shadow-xs"
-              />
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm">
-                <Image
-                  src="/images/highland-trail.jpg"
-                  alt="Sunlit earthen trail winding through tropical highland trees"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 520px"
-                  className="object-cover"
-                />
+            {/* Interactive Offline Queue Dashboard */}
+            <div className="space-y-4 rounded-3xl border border-white/15 bg-white/8 p-5 backdrop-blur-sm">
+              <div className="flex items-center justify-between text-sm font-bold">
+                <span>Offline Queue Status</span>
+                <span
+                  className={`rounded-full px-3 py-0.5 text-xs ${
+                    offlineSynced
+                      ? "bg-emerald-400/20 text-emerald-300"
+                      : "bg-amber-300/20 text-amber-200"
+                  }`}
+                >
+                  {offlineSynced ? "All 3 synced" : "3 saved locally"}
+                </span>
               </div>
-              <div className="mt-3 flex items-center justify-between font-mono text-[11px] font-bold">
-                <span>Saved in Offline Queue</span>
-                <span className="text-[#0D7A5F]">Auto Sync Ready</span>
+
+              <div className="grid grid-cols-3 gap-3 text-center text-xs">
+                <div className="rounded-2xl bg-white/8 p-3">
+                  <Mic className="mx-auto mb-1 h-5 w-5 text-[#D4F257]" aria-hidden="true" />
+                  <div className="font-bold">45s Voice</div>
+                </div>
+                <div className="rounded-2xl bg-white/8 p-3">
+                  <Camera className="mx-auto mb-1 h-5 w-5 text-[#7CECC5]" aria-hidden="true" />
+                  <div className="font-bold">Site Photo</div>
+                </div>
+                <div className="rounded-2xl bg-white/8 p-3">
+                  <MapPin className="mx-auto mb-1 h-5 w-5 text-[#6EE7EE]" aria-hidden="true" />
+                  <div className="font-bold">Saved GPS</div>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setOfflineSynced((v) => !v)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#D4F257] text-sm font-bold text-[#0C261C] cursor-pointer hover:bg-[#E1F782]"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>{offlineSynced ? "Simulate Offline Again" : "Sync 3 Queued Packets"}</span>
+              </button>
             </div>
-          </motion.div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <StackedPhotoDeck
+              items={OFFLINE_STACK_PHOTOS}
+              tone="dark"
+              tapeColor="bg-[#7CECC5]/90"
+            />
+          </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 07 · AUTO-SYNC & SMART FRAUD FILTER (Midnight Blueprint)
+          STEP 7 · SMART FRAUD FILTER (Complete Forensic Screening Dashboard)
           ================================================================= */}
       <section
         id="step-07"
         className="blueprint-grid flex min-h-[100svh] items-center bg-[#0B1822] py-24 text-[#EAF2F7]"
       >
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
+        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#6EE7EE]">
-              Page 07 of 09 · Smart Screening
+            <span className="inline-flex items-center rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-[#6EE7EE]">
+              Step 7 of 9 · Smart Screening
             </span>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Bad data gets{" "}
               <span className="font-editorial block font-normal italic text-[#D4F257]">
                 stopped automatically.
               </span>
             </h2>
-            <p className="max-w-md text-[17px] leading-relaxed text-white/78">
-              Before a human reviewer even clicks play, Clarifield checks GPS
-              distance, duplicate photos, and hidden check questions.
+            <p className="max-w-md text-[17px] leading-relaxed text-white/80">
+              Before a human reviewer even clicks play, Clarifield checks GPS distance, duplicate photos, and hidden check questions.
             </p>
+
+            {/* 4 KPI Summary Tiles */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/12 bg-white/6 p-4">
+                <div className="font-display text-3xl font-extrabold text-[#6EE7EE]">240</div>
+                <div className="text-xs font-medium text-white/75">Packets received</div>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-white/6 p-4">
+                <div className="font-display text-3xl font-extrabold text-[#34D399]">216</div>
+                <div className="text-xs font-medium text-white/75">Clean &amp; ready</div>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-white/6 p-4">
+                <div className="font-display text-3xl font-extrabold text-[#D4F257]">17</div>
+                <div className="text-xs font-medium text-white/75">GPS / duplicate flags</div>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-white/6 p-4">
+                <div className="font-display text-3xl font-extrabold text-rose-300">7</div>
+                <div className="text-xs font-medium text-white/75">Check traps caught</div>
+              </div>
+            </div>
           </div>
 
-          {/* 4-Stage Visual Screening Funnel */}
-          <div className="relative space-y-5 overflow-hidden rounded-3xl border border-white/14 bg-[#0F2231]/90 p-7 sm:p-9 lg:col-span-7">
-            <motion.div
-              aria-hidden="true"
-              animate={{ x: ["-20%", "120%"] }}
-              transition={{ duration: 3.4, repeat: Infinity, ease: "linear" }}
-              className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-transparent via-[#6EE7EE]/15 to-transparent"
-            />
-            {SCREEN_FUNNEL.map((row, idx) => (
-              <div key={row.label} className="relative z-10 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span>{row.label}</span>
-                  <span className="font-mono text-[#D4F257]">
-                    {row.count} ({row.pct}%)
-                  </span>
+          {/* 4-Stage Visual Funnel + Flagged Log (100% Filled Bars!) */}
+          <div className="relative space-y-6 overflow-hidden rounded-3xl border border-white/14 bg-[#0F2231]/95 p-6 shadow-2xl sm:p-8 lg:col-span-7">
+            <div className="space-y-4">
+              {SCREEN_FUNNEL.map((row) => (
+                <div key={row.label} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-sm font-bold">
+                    <span>{row.label}</span>
+                    <span className="font-mono text-[#D4F257]">
+                      {row.count} ({row.pct}%)
+                    </span>
+                  </div>
+                  <div className="h-4 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${row.pct}%`,
+                        backgroundColor: row.color,
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="h-4 overflow-hidden rounded-full bg-white/10">
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: row.pct / 100 }}
-                    viewport={{ once: false, amount: 0.35 }}
-                    transition={{
-                      duration: 0.7,
-                      delay: idx * 0.1,
-                      ease: EXPO_EASE,
-                    }}
-                    style={{
-                      backgroundColor: row.color,
-                      transformOrigin: "left",
-                    }}
-                    className="h-full rounded-full"
-                  />
-                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2.5 border-t border-white/12 pt-5">
+              <p className="inline-flex items-center gap-2 text-sm font-bold text-rose-300">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                24 flagged entries paused before any money leaves your budget
+              </p>
+              <div className="divide-y divide-white/10 text-xs">
+                {FLAGGED_REASONS.map((f) => (
+                  <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <span className="font-mono font-bold text-[#D4F257]">{f.id}</span>
+                    <span className="flex-1 text-white/82">{f.issue}</span>
+                    <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 font-semibold text-rose-200">
+                      {f.action}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-            <p className="relative z-10 border-t border-white/12 pt-4 font-mono text-xs text-rose-300">
-              24 flagged entries paused before any money leaves your budget
-            </p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 08 · HUMAN QUALITY REVIEW (Archival Botanical Collage)
+          STEP 8 · HUMAN QUALITY REVIEW (Interactive Reviewer Desk)
           ================================================================= */}
       <section
         id="step-08"
         className="flex min-h-[100svh] items-center bg-[#EDF2F6] py-24 text-[#0C1720]"
       >
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.68, ease: EXPO_EASE }}
-            className="lg:col-span-6"
-          >
-            <div className="overflow-hidden rounded-[30px] shadow-2xl">
-              <Image
-                src="/images/art-audio-botanical.jpg"
-                alt="Mixed media collage with pressed leaves, golden soundwave ribbons, and compass needle"
-                width={960}
-                height={540}
-                sizes="(max-width: 1024px) 100vw, 620px"
-                className="h-auto w-full object-cover"
-              />
+        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
+          {/* Interactive Switchable Photo & Transcript Packet */}
+          <div className="space-y-4 lg:col-span-6">
+            <div className="flex flex-wrap gap-2">
+              {REVIEW_PACKETS.map((pkt) => {
+                const active = pkt.id === selectedReviewId;
+                return (
+                  <button
+                    key={pkt.id}
+                    type="button"
+                    onClick={() => setSelectedReviewId(pkt.id)}
+                    className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#0C1720] text-[#D4F257]"
+                        : "bg-white text-[#0C1720] hover:bg-slate-100"
+                    }`}
+                  >
+                    {pkt.label}
+                  </button>
+                );
+              })}
             </div>
-          </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EXPO_EASE }}
-            className="space-y-6 lg:col-span-6"
-          >
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#0E7490]">
-              Page 08 of 09 · Quality Review Desk
+            <div className="paper-sticker overflow-hidden !rounded-3xl !p-4">
+              <div className="relative h-64 w-full overflow-hidden rounded-2xl">
+                <Image
+                  src={activeReview.photo}
+                  alt={activeReview.label}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 560px"
+                  className="object-cover"
+                />
+                <span className="absolute bottom-3 left-3 rounded-full bg-[#0C1720]/85 px-3 py-1 text-xs font-bold text-[#7CECC5]">
+                  Scout: {activeReview.scout}
+                </span>
+              </div>
+              <p className="font-editorial mt-4 px-1 text-lg italic leading-relaxed text-[#0C1720]">
+                &ldquo;{activeReview.quote}&rdquo;
+              </p>
+            </div>
+          </div>
+
+          {/* Right Quality Review Scorecard (100% Filled Bars!) */}
+          <div className="space-y-6 lg:col-span-6">
+            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#0E7490] shadow-xs">
+              Step 8 of 9 · Quality Review Desk
             </span>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Real reviewers check{" "}
-              <span className="font-editorial font-normal italic marker-mint text-[#0C1720]">
+              <span className="font-editorial block font-normal italic marker-mint text-[#0C1720]">
                 voice, nuance &amp; truth.
               </span>
             </h2>
-            <p className="max-w-lg text-[17px] leading-relaxed text-[#0C1720]/76">
-              Native language reviewers listen blind, score 5 quality checks,
-              and approve, ask to retake, or hold payment.
+            <p className="max-w-lg text-[17px] leading-relaxed text-[#0C1720]/78">
+              Native language reviewers listen blind, score 5 quality checks, and approve, ask to retake, or hold payment.
             </p>
 
-            {/* 5-Bar Quality Score Equalizer */}
-            <div className="rounded-3xl bg-white p-6 shadow-md">
-              <div className="mb-4 flex items-baseline justify-between">
-                <span className="font-mono text-xs font-bold text-[#0E7490]">
-                  5-Point Quality Score
+            <div className="rounded-3xl bg-white p-6 shadow-xl">
+              <div className="mb-5 flex items-baseline justify-between">
+                <span className="text-sm font-bold text-[#0E7490]">
+                  5 Point Quality Score
                 </span>
-                <span className="font-display text-3xl font-extrabold text-[#0C1720]">
-                  96%
+                <span className="font-display text-4xl font-extrabold text-[#0C1720]">
+                  {activeReview.total}%
                 </span>
               </div>
-              <div className="flex h-36 items-end justify-between gap-3 border-b border-[#0C1720]/12 pb-2">
-                {QUALITY_BARS.map((bar, idx) => (
-                  <div
-                    key={bar.label}
-                    className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                  >
-                    <span className="font-mono text-[10px] font-bold">
-                      {bar.score}
-                    </span>
-                    <motion.div
-                      initial={{ scaleY: 0 }}
-                      whileInView={{ scaleY: bar.pct / 100 }}
-                      viewport={{ once: false, amount: 0.35 }}
-                      transition={{
-                        duration: 0.65,
-                        delay: idx * 0.08,
-                        ease: EXPO_EASE,
-                      }}
-                      style={{
-                        backgroundColor: bar.color,
-                        transformOrigin: "bottom",
-                      }}
-                      className="h-24 w-full rounded-t-xl"
-                    />
-                    <span className="truncate font-mono text-[9.5px] text-[#0C1720]/65">
-                      {bar.label}
-                    </span>
+
+              <div className="space-y-3">
+                {activeReview.bars.map((bar) => (
+                  <div key={bar.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span>{bar.label}</span>
+                      <span className="font-mono text-[#0C1720]/78">{bar.score}</span>
+                    </div>
+                    <div className="h-3.5 w-full overflow-hidden rounded-full bg-[#0C1720]/8">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${bar.pct}%`,
+                          backgroundColor: bar.color,
+                        }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
-                <span className="rounded-full bg-[#0D7A5F] px-3.5 py-1 text-white">
+
+              <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
+                <span className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-white">
                   Approve &amp; Pay
                 </span>
-                <span className="rounded-full bg-amber-100 px-3.5 py-1 text-amber-900">
+                <span className="rounded-full bg-amber-100 px-4 py-1.5 text-amber-900">
                   Ask to Retake
                 </span>
-                <span className="rounded-full bg-rose-100 px-3.5 py-1 text-rose-800">
+                <span className="rounded-full bg-rose-100 px-4 py-1.5 text-rose-800">
                   Reject &amp; Hold
                 </span>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* =================================================================
-          PAGE 09 · INSTANT PAYOUT & CLEAN DOWNLOADS (Perforated Receipt)
+          STEP 9 · INSTANT PAYOUT & CLEAN DOWNLOADS (Perforated Receipt + Table)
           ================================================================= */}
       <section
         id="step-09"
         className="flex min-h-[100svh] items-center bg-[#F5E6D8] py-24 text-[#261610]"
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
-          {/* Left Perforated Local Payout Receipt */}
+          {/* Interactive Perforated Local Payout Receipt */}
           <motion.div
-            initial={{ opacity: 0, rotate: -1.5, y: 20 }}
-            whileInView={{ opacity: 1, rotate: -0.6, y: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={{ duration: 0.65, ease: EXPO_EASE }}
+            initial={{ opacity: 0, rotate: -1.2, y: 18 }}
+            whileInView={{ opacity: 1, rotate: -0.5, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.55, ease: EXPO_EASE }}
             className="lg:col-span-5"
           >
             <div className="receipt-ticket overflow-hidden rounded-t-3xl p-7">
               <div className="flex items-center justify-between text-xs font-bold text-[#B84623]">
                 <span className="inline-flex items-center gap-1.5">
                   <Wallet className="h-4 w-4" aria-hidden="true" />
-                  LOCAL PAYOUT RECEIPT
+                  Local Payout Receipt
                 </span>
                 <span className="inline-flex items-center gap-1 text-emerald-700">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Paid
                 </span>
               </div>
-              <p className="font-display mt-4 text-5xl font-extrabold text-[#0C261C]">
-                355,880 VND
+
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {PAYOUT_CURRENCIES.map((cur) => (
+                  <button
+                    key={cur.code}
+                    type="button"
+                    onClick={() => setSelectedCurrency(cur.code)}
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                      cur.code === selectedCurrency
+                        ? "bg-[#0C261C] text-[#D4F257]"
+                        : "bg-[#F5E6D8] text-[#261610] hover:bg-[#EAD4C0]"
+                    }`}
+                  >
+                    {cur.code}
+                  </button>
+                ))}
+              </div>
+
+              <p className="font-display mt-5 text-4xl font-extrabold text-[#0C261C] sm:text-5xl">
+                {activeCurrency.amount}
               </p>
-              <p className="mt-1 font-mono text-xs text-[#261610]/65">
-                Also settles in IDR · PHP · THB · KES · PEN · INR · MXN
+              <p className="mt-1 text-sm text-[#261610]/70">
+                Direct local transfer to {activeCurrency.region}
               </p>
-              <dl className="mt-6 space-y-2 border-t border-dashed border-[#261610]/20 pt-4 font-mono text-xs">
+              <dl className="mt-6 space-y-2 border-t border-dashed border-[#261610]/20 pt-4 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-[#261610]/60">Quality score</dt>
+                  <dt className="text-[#261610]/65">Quality score</dt>
                   <dd className="font-bold">96%</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#261610]/60">Settlement time</dt>
+                  <dt className="text-[#261610]/65">Settlement speed</dt>
                   <dd className="font-bold text-emerald-800">Instant</dd>
                 </div>
               </dl>
@@ -929,58 +1272,78 @@ export function StorytellingFeatureQuest() {
             <div className="receipt-perforation h-3 rotate-180 bg-transparent" />
           </motion.div>
 
-          {/* Right Exports & Final CTA */}
+          {/* Right Live Table Preview + Exports */}
           <div className="space-y-6 lg:col-span-7">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#B84623]">
-              Page 09 of 09 · Payout &amp; Downloads
+            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#B84623] shadow-xs">
+              Step 9 of 9 · Payout &amp; Downloads
             </span>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Scouts paid fairly.{" "}
               <span className="font-editorial block font-normal italic marker-citron text-[#0C261C]">
                 Clean data in one click.
               </span>
             </h2>
-            <p className="max-w-xl text-[17px] leading-relaxed text-[#261610]/78">
-              Download analysis ready spreadsheets, clear documentation, and
-              complete proof folders ready for journals, donors, and boards.
-            </p>
+
+            {/* Clean Dataset Table Preview */}
+            <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-md">
+              <table className="w-full min-w-[520px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#261610]/12 font-semibold text-[#261610]/60">
+                    <th className="py-2 pr-3">ID</th>
+                    <th className="py-2 pr-3">Region</th>
+                    <th className="py-2 pr-3">Water Depth</th>
+                    <th className="py-2 pr-3">GPS</th>
+                    <th className="py-2 pr-3">Quality</th>
+                    <th className="py-2">Payout</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#261610]/8 font-medium">
+                  {SAMPLE_EXPORT_ROWS.map((row) => (
+                    <tr key={row.id}>
+                      <td className="py-2.5 pr-3 font-mono font-bold text-[#0D7A5F]">
+                        {row.id}
+                      </td>
+                      <td className="py-2.5 pr-3">{row.region}</td>
+                      <td className="py-2.5 pr-3">{row.depth}</td>
+                      <td className="py-2.5 pr-3 font-mono">{row.gps}</td>
+                      <td className="py-2.5 pr-3 font-bold text-emerald-700">
+                        {row.score}
+                      </td>
+                      <td className="py-2.5 font-mono">{row.paid}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2 rounded-2xl bg-white p-5 shadow-md">
                 <FileSpreadsheet className="h-6 w-6 text-[#0D7A5F]" aria-hidden="true" />
-                <div className="font-display text-lg font-extrabold">
-                  Excel &amp; CSV
-                </div>
-                <p className="text-xs text-[#261610]/65">
+                <div className="font-display text-lg font-extrabold">Excel &amp; CSV</div>
+                <p className="text-xs text-[#261610]/68">
                   Clean columns ready for Stata, R, or Excel.
                 </p>
               </div>
               <div className="space-y-2 rounded-2xl bg-[#0C261C] p-5 text-[#FAF7F0] shadow-md">
                 <FileText className="h-6 w-6 text-[#D4F257]" aria-hidden="true" />
-                <div className="font-display text-lg font-extrabold">
-                  Data Guide
-                </div>
-                <p className="text-xs text-white/75">
+                <div className="font-display text-lg font-extrabold">Data Guide</div>
+                <p className="text-xs text-white/78">
                   Full sampling plan &amp; column definitions.
                 </p>
               </div>
               <div className="space-y-2 rounded-2xl bg-[#B84623] p-5 text-white shadow-md">
                 <FileArchive className="h-6 w-6 text-[#FDE68A]" aria-hidden="true" />
-                <div className="font-display text-lg font-extrabold">
-                  Proof ZIP
-                </div>
-                <p className="text-xs text-white/85">
+                <div className="font-display text-lg font-extrabold">Proof ZIP</div>
+                <p className="text-xs text-white/88">
                   All records, checksums &amp; summaries bundled.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <button
                 type="button"
-                onClick={() =>
-                  openAuthModal(currentUser?.role ?? "organization")
-                }
+                onClick={() => openAuthModal(currentUser?.role ?? "organization")}
                 className="inline-flex min-h-[54px] items-center gap-2 rounded-full bg-[#0C261C] px-8 text-sm font-bold text-[#D4F257] transition-transform hover:-translate-y-0.5 cursor-pointer"
               >
                 <span>
@@ -990,7 +1353,7 @@ export function StorytellingFeatureQuest() {
                 </span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#261610]/68">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#261610]/72">
                 <Download className="h-4 w-4 text-[#B84623]" aria-hidden="true" />
                 Ready in under 48 hours
               </span>

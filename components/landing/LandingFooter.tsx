@@ -34,6 +34,13 @@ export function LandingFooter() {
               </Link>
             ))}
             <a
+              href="#story-opening"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/20 px-4 text-xs font-semibold text-[#FAF7F0] transition-colors hover:border-[#D4F257] hover:text-[#D4F257]"
+            >
+              <span>Replay Story</span>
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+            <a
               href="#top-hero"
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#D4F257] px-4 text-xs font-bold text-[#0C261C]"
             >

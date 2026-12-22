@@ -726,7 +726,7 @@ export function ScoutFieldTerminal() {
             </button>
 
             <div className="border-l border-white/15 pl-4">
-              <div className="font-mono text-[10px] uppercase text-white/60">
+              <div className="text-xs font-medium text-white/60">
                 Available {walletCurrency} Wallet
               </div>
               <div className="font-display text-2xl font-extrabold text-[#D4F257]">
@@ -841,7 +841,7 @@ export function ScoutFieldTerminal() {
 
                         <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
                           <div className="text-left lg:text-right">
-                            <div className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+                            <div className="text-xs font-medium text-[#0C261C]/55">
                               Take-home bounty
                             </div>
                             <div className="font-display text-3xl font-extrabold text-[#0E241B]">
@@ -999,7 +999,7 @@ export function ScoutFieldTerminal() {
               {captureStep === 1 ? (
                 <div className="max-w-2xl space-y-6">
                   <div className="border-l-4 border-[#0D7A5F] bg-white p-5">
-                    <p className="font-mono text-[10px] font-bold uppercase text-[#0D7A5F]">
+                    <p className="text-xs font-semibold text-[#0D7A5F]">
                       Step 1 · Read Mandatory FPIC Consent Script
                     </p>
                     <p className="font-editorial mt-2 text-lg italic leading-relaxed text-[#0C261C]">
@@ -1013,7 +1013,7 @@ export function ScoutFieldTerminal() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Anonymized Respondent Code
                       </span>
                       <input
@@ -1024,7 +1024,7 @@ export function ScoutFieldTerminal() {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/65">
+                      <span className="text-xs font-semibold text-[#0C261C]/65">
                         Quota Stratum / Hamlet
                       </span>
                       <input
@@ -1485,7 +1485,7 @@ export function ScoutFieldTerminal() {
                   </h3>
                   <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
                     <div>
-                      <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+                      <dt className="text-xs font-medium text-[#0C261C]/55">
                         FPIC Consent
                       </dt>
                       <dd className="mt-1 font-bold">
@@ -1493,7 +1493,7 @@ export function ScoutFieldTerminal() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+                      <dt className="text-xs font-medium text-[#0C261C]/55">
                         Audio Clip
                       </dt>
                       <dd className="mt-1 font-bold">
@@ -1501,7 +1501,7 @@ export function ScoutFieldTerminal() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+                      <dt className="text-xs font-medium text-[#0C261C]/55">
                         Photo Hash
                       </dt>
                       <dd className="mt-1 font-mono font-bold">
@@ -1509,7 +1509,7 @@ export function ScoutFieldTerminal() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-mono text-[10px] uppercase text-[#0C261C]/55">
+                      <dt className="text-xs font-medium text-[#0C261C]/55">
                         GPS Lock
                       </dt>
                       <dd className="mt-1 font-mono font-bold">
@@ -1602,7 +1602,7 @@ export function ScoutFieldTerminal() {
 
               {walletReceipts.length > 0 ? (
                 <div className="space-y-2">
-                  <h3 className="font-mono text-[10px] font-bold uppercase text-[#0C261C]/55">
+                  <h3 className="text-xs font-semibold text-[#0C261C]/55">
                     Withdrawal Receipts
                   </h3>
                   <div className="divide-y divide-[#0C261C]/12 border-y border-[#0C261C]/12 text-xs">
