@@ -3,27 +3,22 @@
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import { useMotionValueEvent, useScroll, useSpring } from "framer-motion";
-import { ArrowDown, CheckCircle2, MapPin, Mic, Scissors, ShieldCheck } from "lucide-react";
+import {
+  ArrowDown,
+  CheckCircle2,
+  MapPin,
+  Mic,
+  Scissors,
+  ShieldCheck,
+} from "lucide-react";
 import { ClarifieldLogo } from "@/components/brand/ClarifieldLogo";
-
-const TOTAL_SCENES = 14;
-
-const SCENE_LABELS: readonly string[] = [
-  "Most decisions start far from the source",
-  "Asking the real question",
-  "Ripping past the blind spot",
-  "What old agencies report",
-  "Crossing out slow middlemen",
-  "Cutting out real local voices",
-  "Die-cut field scouts in Southeast Asia",
-  "Every proof piece moves in sync",
-  "Panning from river deltas upward",
-  "Works completely offline in the clouds",
-  "Connecting stories on the review board",
-  "Verified dataset and local payout",
-  "One trusted global field network",
-  "Entering the Clarifield platform",
-];
+import {
+  FieldClipboardSealIllustration,
+  ForensicLoupeStampIllustration,
+  OfflineMountainRecorderIllustration,
+  ScatteredThesisIllustration,
+  TopographicCompassIllustration,
+} from "@/components/illustrations/FieldEditorialIllustrations";
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -68,8 +63,14 @@ function PaperStarburst({
   className?: string;
 }) {
   return (
-    <div className={`relative flex h-28 w-28 items-center justify-center sm:h-32 sm:w-32 ${className}`}>
-      <svg viewBox="0 0 120 120" className="h-full w-full drop-shadow-lg" aria-hidden="true">
+    <div
+      className={`relative flex h-24 w-24 items-center justify-center sm:h-32 sm:w-32 ${className}`}
+    >
+      <svg
+        viewBox="0 0 120 120"
+        className="h-full w-full drop-shadow-lg"
+        aria-hidden="true"
+      >
         <polygon
           points="60,4 71,30 98,16 88,43 116,48 92,64 112,86 83,84 84,112 61,94 42,115 39,87 10,92 28,69 4,52 31,45 18,19 46,32"
           fill="#E85334"
@@ -78,7 +79,7 @@ function PaperStarburst({
           strokeLinejoin="round"
         />
       </svg>
-      <span className="font-display absolute text-center text-xs font-extrabold leading-tight text-white sm:text-sm">
+      <span className="font-display absolute px-2 text-center text-[11px] font-extrabold leading-tight text-white sm:text-xs">
         {label}
       </span>
     </div>
@@ -90,7 +91,7 @@ function PaperBird({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 60 36"
-      className={`h-7 w-11 drop-shadow-sm ${className}`}
+      className={`h-6 w-9 drop-shadow-sm sm:h-7 sm:w-11 ${className}`}
       aria-hidden="true"
     >
       <path
@@ -127,7 +128,7 @@ export function ScrollPaperOpening() {
   });
 
   const smoothP = useSpring(scrollYProgress, {
-    stiffness: 165,
+    stiffness: 170,
     damping: 30,
     mass: 0.25,
   });
@@ -136,71 +137,44 @@ export function ScrollPaperOpening() {
     setP(latest);
   });
 
-  const currentScene = Math.min(
-    TOTAL_SCENES,
-    Math.max(1, Math.floor(p * TOTAL_SCENES) + 1)
-  );
-
-  const scrollToScene = (sceneIdx: number) => {
-    const el = containerRef.current;
-    if (!el) return;
-    const totalScrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    const top = el.offsetTop + (sceneIdx / TOTAL_SCENES) * totalScrollable;
-    window.scrollTo({ top, behavior: "smooth" });
-  };
-
-  const skipToHero = () => {
-    document.getElementById("top-hero")?.scrollIntoView({ behavior: "smooth" });
-  };
-
   // ---- ACT PROGRESS WINDOWS (14 Scroll-Driven Paper Actions) ----
-  // Act A (0.00 - 0.16): Actions 1 & 2 - Torn newspaper sky, terrace cutout, paper birds, typed prompt
   const actAOut = smooth(0.14, 0.22, p);
-  const promptLen = Math.round(
-    smooth(0.055, 0.135, p) * 56
-  );
-  const promptText = "How are Mekong & Kalimantan farms adapting right now?".slice(
-    0,
-    promptLen
-  );
+  const promptFull =
+    "Field realities stay locked behind remote dialects, zero signal, and missing proof...";
+  const promptLen = Math.round(smooth(0.05, 0.135, p) * promptFull.length);
+  const promptText = promptFull.slice(0, promptLen);
   const birdShift = smooth(0.0, 0.18, p);
   const terraceRise = smooth(0.0, 0.08, p);
 
-  // Act B (0.14 - 0.36): Actions 3, 4 & 5 - Torn paper rip wipe, typewriter report, red marker strike
   const wipeUp = smooth(0.14, 0.22, p);
   const actBOut = smooth(0.33, 0.39, p);
-  const paperRise = smooth(0.19, 0.28, p);
-  const strikeDraw = smooth(0.28, 0.34, p);
-  const stampPop = smooth(0.31, 0.35, p);
+  const paperRise = smooth(0.19, 0.27, p);
+  const strikeDraw = smooth(0.26, 0.32, p);
+  const solutionPop = smooth(0.29, 0.35, p);
 
-  // Act C (0.35 - 0.50): Actions 6 & 7 - Green screen portrait cutout + scissors trace + sticker pop
   const actCIn = smooth(0.34, 0.4, p);
   const actCOut = smooth(0.47, 0.52, p);
   const actCOp = actCIn * (1 - actCOut);
   const cutTrace = smooth(0.36, 0.43, p);
   const stickerPop = smooth(0.42, 0.47, p);
 
-  // Act D (0.48 - 0.59): Action 8 - Rigged desk collage (spinning reel, interview sticker, GPS badge)
   const actDIn = smooth(0.47, 0.52, p);
   const actDOut = smooth(0.57, 0.62, p);
   const actDOp = actDIn * (1 - actDOut);
   const reelDeg = p * 820;
   const deckSpread = smooth(0.49, 0.56, p);
 
-  // Act E (0.57 - 0.74): Actions 9 & 10 - Continuous vertical parallax pan ground to sky + masking tape
   const actEIn = smooth(0.56, 0.61, p);
   const actEOut = smooth(0.71, 0.76, p);
   const actEOp = actEIn * (1 - actEOut);
-  const panY = smooth(0.57, 0.73, p); // 0 = ground paddy fields, 1 = blue sky clouds
+  const panY = smooth(0.57, 0.73, p);
 
-  // Act F (0.72 - 0.89): Actions 11 & 12 - Pinboard with red pushpins, yarn, laptop, red marker circle
   const actFIn = smooth(0.71, 0.76, p);
   const actFOut = smooth(0.86, 0.91, p);
   const actFOp = actFIn * (1 - actFOut);
   const yarnDraw = smooth(0.74, 0.8, p);
   const circleDraw = smooth(0.8, 0.85, p);
 
-  // Act G (0.86 - 1.00): Actions 13 & 14 - Network collage frame + torn-paper curtain parting into Hero
   const actGIn = smooth(0.85, 0.9, p);
   const curtainPart = smooth(0.92, 1.0, p);
 
@@ -210,19 +184,19 @@ export function ScrollPaperOpening() {
     <section
       ref={containerRef}
       id="story-opening"
-      aria-label="Clarifield Interactive Paper Story Opening"
-      className="relative h-[860vh] w-full sm:h-[980vh]"
+      aria-label="Clarifield Interactive Story Opening"
+      className="relative h-[740vh] w-full bg-[#0A2017] sm:h-[920vh]"
     >
-      <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#181613] select-none">
+      <div className="sticky top-0 h-[100dvh] min-h-[100svh] w-full overflow-hidden bg-[#181613] select-none">
         {/* ================================================================
-            ACT A (Scenes 1-2): Torn Newsprint Sky + Upland Terraces + Birds
+            ACT A (0.00 - 0.16): Torn Paper Sky + Thesis Pain Point
             ================================================================ */}
         {actAOut < 0.99 ? (
           <div
-            className="absolute inset-0 flex flex-col justify-end overflow-hidden bg-[#1A1815]"
+            className="absolute inset-0 flex flex-col justify-between overflow-hidden bg-[#1A1815] px-4 pt-16 pb-8 sm:px-8 sm:pt-20 sm:pb-12"
             style={{ opacity: 1 - actAOut * 0.4 }}
           >
-            {/* Dark newsprint background lines */}
+            {/* Dark archival ledger lines */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 opacity-20"
@@ -234,161 +208,175 @@ export function ScrollPaperOpening() {
 
             {/* Sky Blue Band Revealed Through Torn Paper */}
             <div
-              className="absolute inset-x-0 top-[16%] h-[36%] bg-gradient-to-b from-[#1653A6] via-[#2873CE] to-[#63A4EA]"
-              style={{ transform: `translateY(${(1 - terraceRise) * 24}px)` }}
+              className="absolute inset-x-0 top-[14%] h-[34%] bg-gradient-to-b from-[#1653A6] via-[#2873CE] to-[#63A4EA] sm:top-[15%] sm:h-[36%]"
+              style={{ transform: `translateY(${(1 - terraceRise) * 20}px)` }}
             >
-              <TornEdge color="#1A1815" flip className="absolute -top-[1px] h-10" />
-              <PaperCloud className="absolute top-12 left-[6%] w-40 opacity-95 sm:w-56" />
-              <PaperCloud className="absolute top-16 right-[4%] w-36 opacity-90 sm:w-52" />
+              <TornEdge color="#1A1815" flip className="absolute -top-[1px] h-8 sm:h-10" />
+              <PaperCloud className="absolute top-10 left-[3%] w-28 opacity-95 sm:top-12 sm:left-[6%] sm:w-52" />
+              <PaperCloud className="absolute top-12 right-[2%] w-24 opacity-90 sm:top-16 sm:right-[4%] sm:w-48" />
               <div
-                className="pointer-events-none absolute top-10 left-[22%]"
-                style={{ transform: `translate(${birdShift * 260}px, ${-birdShift * 34}px)` }}
+                className="pointer-events-none absolute top-8 left-[16%]"
+                style={{
+                  transform: `translate(${birdShift * 210}px, ${-birdShift * 28}px)`,
+                }}
               >
                 <PaperBird />
               </div>
               <div
-                className="pointer-events-none absolute top-20 right-[26%]"
-                style={{ transform: `translate(${-birdShift * 190}px, ${-birdShift * 26}px) scale(0.82)` }}
+                className="pointer-events-none absolute top-16 right-[20%]"
+                style={{
+                  transform: `translate(${-birdShift * 160}px, ${-birdShift * 22}px) scale(0.82)`,
+                }}
               >
                 <PaperBird />
               </div>
-              <TornEdge color="#1A1815" className="absolute -bottom-[1px] h-10" />
+              <TornEdge color="#1A1815" className="absolute -bottom-[1px] h-8 sm:h-10" />
             </div>
 
-            {/* Typed Research Prompt Pill (Action 2) */}
+            {/* Typed Research Friction Bar */}
             <div
-              className="relative z-20 mx-auto mb-auto mt-[24vh] w-[92%] max-w-xl"
+              className="relative z-20 mx-auto mt-[15vh] w-full max-w-xl sm:mt-[18vh]"
               style={{
                 opacity: smooth(0.03, 0.08, p),
-                transform: `translateY(${(1 - smooth(0.03, 0.08, p)) * 18}px)`,
+                transform: `translateY(${(1 - smooth(0.03, 0.08, p)) * 14}px)`,
               }}
             >
-              <div className="paper-sticker flex items-center gap-3 !rounded-full px-5 py-3 text-[#0C261C]">
-                <span className="h-3 w-3 shrink-0 rounded-full bg-[#E85334]" />
-                <p className="min-h-[22px] flex-1 truncate text-sm font-semibold sm:text-base">
+              <div className="paper-sticker flex items-center gap-2.5 !rounded-full px-4 py-2.5 text-[#0C261C] sm:px-5 sm:py-3">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E85334]" />
+                <p className="min-h-[20px] flex-1 truncate text-xs font-semibold sm:text-sm">
                   {promptText}
-                  <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-[#0C261C] align-middle" />
+                  <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-[#0C261C] align-middle" />
                 </p>
               </div>
             </div>
 
-            {/* Rising Die-Cut Real Landscape Photo Sticker */}
+            {/* Center Sticker Collage + Scattered Thesis Illustration */}
             <div
-              className="relative z-10 mx-auto flex w-full max-w-4xl items-end justify-center gap-6 px-5 pb-20 sm:pb-24"
-              style={{ transform: `translateY(${(1 - terraceRise) * 120}px)` }}
+              className="relative z-10 mx-auto my-auto flex w-full max-w-5xl items-end justify-center gap-3 sm:gap-6"
+              style={{ transform: `translateY(${(1 - terraceRise) * 70}px)` }}
             >
-              <div className="paper-sticker relative hidden h-52 w-64 -rotate-3 overflow-hidden sm:block">
+              <div className="paper-sticker relative hidden h-44 w-52 -rotate-4 overflow-hidden md:block">
                 <Image
-                  src="/images/photos/mekong-cai-be-boats.jpg"
-                  alt="Boats along the Mekong Delta in Vietnam"
+                  src="/images/photos/vietnam-mangrove-forest.jpg"
+                  alt="Mangrove forest ecosystem in Vietnam"
                   fill
-                  sizes="260px"
+                  sizes="220px"
                   className="object-cover"
                 />
               </div>
-              <div className="paper-sticker relative h-60 w-[300px] rotate-1 overflow-hidden sm:h-72 sm:w-[400px]">
+              <div className="paper-sticker relative h-40 w-44 -rotate-2 overflow-hidden sm:h-56 sm:w-72">
                 <Image
                   src="/images/photos/philippines-upland-terraces.jpg"
                   alt="Agricultural terraces near Mount Pulag in the Philippines"
                   fill
                   priority
-                  sizes="(max-width: 640px) 320px, 420px"
+                  sizes="(max-width: 640px) 180px, 300px"
                   className="object-cover"
                 />
               </div>
+              <div className="paper-sticker flex h-40 w-40 items-center justify-center !bg-[#FAF6ED] p-2 rotate-3 sm:h-52 sm:w-64">
+                <ScatteredThesisIllustration className="h-full w-full" />
+              </div>
             </div>
 
-            {/* Editorial Headline */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-20 z-20 px-5 text-center sm:bottom-24">
-              <p className="font-editorial text-2xl italic text-[#FAF7F0] drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)] sm:text-3xl">
-                Most global decisions start
+            {/* Researcher Pain-Point Headline */}
+            <div className="relative z-20 mx-auto max-w-3xl text-center">
+              <p className="font-editorial text-lg italic leading-snug text-[#F4D37E] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:text-2xl lg:text-3xl">
+                Most global research implications start in distant labs,
               </p>
-              <h1 className="font-display text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] sm:text-6xl lg:text-7xl">
-                12,000 KM AWAY.
+              <h1 className="font-display mt-1 text-2xl font-extrabold leading-[1.08] tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)] sm:text-4xl lg:text-5xl">
+                while the data supporting the thesis remains scattered.
               </h1>
             </div>
           </div>
         ) : null}
 
         {/* ================================================================
-            ACT B (Scenes 3-5): Torn Cream Paper Wipe + Typewriter Report + Red Strike
+            ACT B (0.14 - 0.36): Torn Rip Wipe + Crossed-Out Old Way + Faster Accurate Way
             ================================================================ */}
         {wipeUp > 0.005 && actBOut < 0.99 ? (
           <div
-            className="newsprint-texture absolute inset-0 flex items-center justify-center px-5"
+            className="newsprint-texture absolute inset-0 flex items-center justify-center px-4 sm:px-6"
             style={{
               transform: `translateY(${(1 - wipeUp) * 100}%)`,
               opacity: 1 - actBOut,
             }}
           >
-            <TornEdge color="#EBE3D0" className="absolute -top-11 h-12" />
+            <TornEdge color="#EBE3D0" className="absolute -top-10 h-11" />
 
             <PaperStarburst
-              label="BLIND SPOT"
-              className="pointer-events-none absolute top-[18%] right-[8%] rotate-12 transition-transform"
+              label="SCATTERED DATA"
+              className="pointer-events-none absolute top-[11%] right-[4%] rotate-12 sm:top-[15%] sm:right-[7%]"
             />
 
-            <div className="relative z-10 w-full max-w-2xl text-center">
-              {/* Typewriter Report Sheet Emerging */}
+            <div className="relative z-10 w-full max-w-2xl space-y-5">
+              {/* Old Broken Agency Claim Sheet */}
               <div
-                className="paper-sticker relative mx-auto overflow-hidden !bg-[#F8F1E1] px-6 py-8 text-left sm:px-10 sm:py-10"
+                className="paper-sticker relative overflow-hidden !bg-[#F8F1E1] px-5 py-6 text-left sm:px-9 sm:py-8"
                 style={{
-                  transform: `translateY(${(1 - paperRise) * 70}px) rotate(-1deg)`,
+                  transform: `translateY(${(1 - paperRise) * 50}px) rotate(-1deg)`,
                 }}
               >
                 <span
                   aria-hidden="true"
-                  className="masking-tape absolute -top-2.5 left-1/2 h-5 w-28 -translate-x-1/2 rotate-1"
+                  className="masking-tape absolute -top-2.5 left-1/2 h-5 w-24 -translate-x-1/2 rotate-1 sm:w-28"
                 />
-                <p className="font-editorial text-lg italic text-[#5C4B38] sm:text-xl">
-                  The old report claimed
+                <p className="font-editorial text-base italic text-[#5C4B38] sm:text-xl">
+                  The old fieldwork reality
                 </p>
 
-                <div className="relative mt-4 inline-block">
-                  <p className="font-display text-3xl font-extrabold leading-tight text-[#1E1A16] sm:text-5xl">
-                    Fly in agencies take 8 weeks &amp; keep 78% of your budget.
+                <div className="relative mt-3 inline-block">
+                  <p className="font-display text-2xl font-extrabold leading-tight text-[#1E1A16] sm:text-4xl">
+                    Agencies take 6 to 8 weeks, warp nuance through translators, and burn 78% of your budget.
                   </p>
-                  {/* Animated Hand-Drawn Red Marker Strike-Through */}
                   <svg
-                    viewBox="0 0 640 120"
+                    viewBox="0 0 640 130"
                     className="pointer-events-none absolute inset-0 h-full w-full"
                     preserveAspectRatio="none"
                     aria-hidden="true"
                   >
                     <path
-                      d="M 8 44 Q 210 26 420 40 T 632 32"
-                      fill="none"
-                      stroke="#DC2626"
-                      strokeWidth="12"
-                      strokeLinecap="round"
-                      strokeDasharray="700"
-                      strokeDashoffset={700 * (1 - strikeDraw)}
-                    />
-                    <path
-                      d="M 16 92 Q 240 76 460 88 T 624 80"
+                      d="M 8 38 Q 210 22 420 34 T 632 28"
                       fill="none"
                       stroke="#DC2626"
                       strokeWidth="11"
                       strokeLinecap="round"
                       strokeDasharray="700"
-                      strokeDashoffset={700 * (1 - Math.max(0, strikeDraw - 0.15) / 0.85)}
+                      strokeDashoffset={700 * (1 - strikeDraw)}
+                    />
+                    <path
+                      d="M 14 96 Q 240 80 460 92 T 624 84"
+                      fill="none"
+                      stroke="#DC2626"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray="700"
+                      strokeDashoffset={
+                        700 * (1 - Math.max(0, strikeDraw - 0.14) / 0.86)
+                      }
                     />
                   </svg>
                 </div>
+              </div>
 
-                <div
-                  className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-[#5C4B38]/30 pt-5"
-                  style={{
-                    opacity: stampPop,
-                    transform: `scale(${0.86 + stampPop * 0.14})`,
-                  }}
-                >
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[#0C261C] px-5 py-2 text-sm font-bold text-[#D4F257]">
-                    There is a faster, fairer way
+              {/* Direct Thesis Solution Card */}
+              <div
+                className="paper-sticker flex flex-col items-center gap-4 !bg-[#0C261C] p-5 text-left text-[#FAF7F0] sm:flex-row sm:p-6"
+                style={{
+                  opacity: solutionPop,
+                  transform: `translateY(${(1 - solutionPop) * 24}px) scale(${0.93 + solutionPop * 0.07})`,
+                }}
+              >
+                <div className="hidden shrink-0 rounded-2xl bg-[#FAF6ED] p-2 sm:block">
+                  <FieldClipboardSealIllustration className="h-24 w-32" />
+                </div>
+                <div className="space-y-1.5 text-center sm:text-left">
+                  <span className="inline-block rounded-full bg-[#D4F257] px-3 py-0.5 text-xs font-extrabold text-[#0C261C]">
+                    Built for serious research
                   </span>
-                  <span className="font-editorial text-lg italic text-[#0D7A5F]">
-                    Verified on the ground
-                  </span>
+                  <p className="font-display text-lg font-extrabold leading-snug sm:text-2xl">
+                    There is a faster, more efficient, and accurate way to collect the data needed for your research.
+                  </p>
                 </div>
               </div>
             </div>
@@ -396,45 +384,46 @@ export function ScrollPaperOpening() {
         ) : null}
 
         {/* ================================================================
-            ACT C (Scenes 6-7): Green Frame Photo Cutout + Scissors -> Sticker Pop
+            ACT C (0.34 - 0.50): Green Cutout + Scissors -> Local Scout Stickers
             ================================================================ */}
         {actCOp > 0.01 ? (
           <div
-            className="newsprint-texture absolute inset-0 flex items-center justify-center px-5"
+            className="newsprint-texture absolute inset-0 flex items-center justify-center px-4 sm:px-8"
             style={{ opacity: actCOp }}
           >
-            <div className="mx-auto grid w-full max-w-5xl items-center gap-10 lg:grid-cols-12">
-              <div className="space-y-4 text-center lg:col-span-5 lg:text-left">
-                <p className="font-editorial text-2xl italic text-[#0D7A5F] sm:text-3xl">
-                  We connect you directly with
+            <div className="mx-auto grid w-full max-w-5xl items-center gap-6 lg:grid-cols-12 lg:gap-10">
+              <div className="space-y-3 text-center lg:col-span-5 lg:text-left">
+                <p className="font-editorial text-xl italic text-[#0D7A5F] sm:text-3xl">
+                  Work directly with
                 </p>
-                <h2 className="font-display text-4xl font-extrabold leading-[1.02] text-[#0C261C] sm:text-6xl">
-                  LOCAL <span className="marker-citron">SCOUTS.</span>
+                <h2 className="font-display text-3xl font-extrabold leading-[1.03] text-[#0C261C] sm:text-5xl lg:text-6xl">
+                  <span className="marker-citron">Vetted local scouts.</span>
                 </h2>
-                <p className="text-base leading-relaxed text-[#0C261C]/78 sm:text-lg">
-                  Real neighbors who already speak the dialect, know every village trail, and capture proof in person.
+                <p className="mx-auto max-w-sm text-sm leading-relaxed text-[#0C261C]/78 sm:text-base lg:mx-0">
+                  Trusted community researchers speaking the native dialect on site, backed by verified GPS &amp; consent.
                 </p>
+                <div className="hidden pt-2 lg:block">
+                  <TopographicCompassIllustration className="h-28 w-44" />
+                </div>
               </div>
 
-              <div className="relative mx-auto flex h-[340px] w-full max-w-lg items-center justify-center sm:h-[400px] lg:col-span-7">
-                {/* Vivid studio green backing that peels away */}
+              <div className="relative mx-auto flex h-[290px] w-full max-w-md items-center justify-center sm:h-[390px] sm:max-w-lg lg:col-span-7">
                 <div
                   aria-hidden="true"
-                  className="absolute inset-6 rounded-2xl bg-[#19D443] shadow-inner transition-opacity"
-                  style={{ opacity: 1 - stickerPop * 0.92 }}
+                  className="absolute inset-4 rounded-2xl bg-[#19D443] shadow-inner sm:inset-6"
+                  style={{ opacity: 1 - stickerPop * 0.9 }}
                 />
 
-                {/* Animated Scissors Cut Outline */}
                 <svg
                   viewBox="0 0 420 340"
                   className="pointer-events-none absolute inset-0 h-full w-full"
                   aria-hidden="true"
                 >
                   <rect
-                    x="46"
-                    y="28"
-                    width="328"
-                    height="284"
+                    x="42"
+                    y="26"
+                    width="336"
+                    height="288"
                     rx="18"
                     fill="none"
                     stroke="#E85334"
@@ -444,55 +433,56 @@ export function ScrollPaperOpening() {
                     strokeDashoffset={100 * (1 - cutTrace)}
                   />
                 </svg>
+
                 <div
-                  className="pointer-events-none absolute top-3 left-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#FFFDF8] text-[#E85334] shadow-md"
+                  className="pointer-events-none absolute top-2 left-8 flex h-9 w-9 items-center justify-center rounded-full bg-[#FFFDF8] text-[#E85334] shadow-md"
                   style={{
                     opacity: 1 - stickerPop,
-                    transform: `translate(${cutTrace * 260}px, ${cutTrace * 16}px) rotate(-15deg)`,
+                    transform: `translate(${cutTrace * 220}px, ${cutTrace * 12}px) rotate(-15deg)`,
                   }}
                 >
-                  <Scissors className="h-5 w-5" aria-hidden="true" />
+                  <Scissors className="h-4 w-4" aria-hidden="true" />
                 </div>
 
                 {/* Primary Farmer Portrait Sticker */}
                 <div
-                  className="paper-sticker relative z-10 h-64 w-56 overflow-hidden sm:h-72 sm:w-64"
+                  className="paper-sticker relative z-10 h-52 w-44 overflow-hidden sm:h-72 sm:w-60"
                   style={{
-                    transform: `rotate(${-2.5 * stickerPop}deg) translateX(${-stickerPop * 48}px) scale(${0.92 + stickerPop * 0.08})`,
+                    transform: `rotate(${-3 * stickerPop}deg) translateX(${-stickerPop * 42}px) scale(${0.92 + stickerPop * 0.08})`,
                   }}
                 >
                   <div className="relative h-full w-full overflow-hidden rounded-[9px]">
                     <Image
                       src="/images/photos/vietnam-farmer-portrait.jpg"
-                      alt="Rice farmer in Hoi An, central Vietnam"
+                      alt="Rice farmer in central Vietnam"
                       fill
-                      sizes="260px"
+                      sizes="240px"
                       className="object-cover"
                     />
-                    <span className="absolute right-2 bottom-2 left-2 rounded-full bg-[#FFFDF8]/92 px-3 py-1 text-center text-xs font-bold text-[#0C261C]">
-                      Quảng Nam · Vietnam
+                    <span className="absolute right-2 bottom-2 left-2 rounded-full bg-[#FFFDF8]/92 px-2 py-0.5 text-center text-[11px] font-bold text-[#0C261C]">
+                      Quảng Nam · VN
                     </span>
                   </div>
                 </div>
 
-                {/* Secondary Mekong River Sticker popping out */}
+                {/* Secondary Water Field Sampling Sticker */}
                 <div
-                  className="paper-sticker absolute right-2 bottom-4 z-20 h-44 w-52 overflow-hidden sm:right-4 sm:h-48 sm:w-56"
+                  className="paper-sticker absolute right-2 bottom-2 z-20 h-36 w-40 overflow-hidden sm:right-4 sm:bottom-6 sm:h-48 sm:w-52"
                   style={{
                     opacity: stickerPop,
-                    transform: `translateY(${(1 - stickerPop) * 60}px) rotate(4deg)`,
+                    transform: `translateY(${(1 - stickerPop) * 50}px) rotate(4deg)`,
                   }}
                 >
                   <div className="relative h-full w-full overflow-hidden rounded-[9px]">
                     <Image
-                      src="/images/photos/mekong-cai-be-boats.jpg"
-                      alt="Local boats in the Mekong Delta river market"
+                      src="/images/photos/water-field-sampling.jpg"
+                      alt="Local water quality field sampling"
                       fill
-                      sizes="230px"
+                      sizes="210px"
                       className="object-cover"
                     />
-                    <span className="absolute right-2 bottom-2 left-2 rounded-full bg-[#0C261C]/88 px-3 py-1 text-center text-xs font-bold text-[#D4F257]">
-                      Mekong Delta · Vietnam
+                    <span className="absolute right-2 bottom-2 left-2 rounded-full bg-[#0C261C]/88 px-2 py-0.5 text-center text-[11px] font-bold text-[#D4F257]">
+                      Field Sampling
                     </span>
                   </div>
                 </div>
@@ -502,33 +492,33 @@ export function ScrollPaperOpening() {
         ) : null}
 
         {/* ================================================================
-            ACT D (Scene 8): Rigged Desk Collage, Every Proof Piece Moves in Sync
+            ACT D (0.47 - 0.59): Rigged Desk Collage, Synced Proof Pieces
             ================================================================ */}
         {actDOp > 0.01 ? (
           <div
-            className="newsprint-texture absolute inset-0 flex items-center justify-center px-5"
+            className="newsprint-texture absolute inset-0 flex items-center justify-center px-4 sm:px-8"
             style={{ opacity: actDOp }}
           >
             <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center">
-              <p className="font-editorial text-2xl italic text-[#0C261C] sm:text-3xl">
-                So every proof piece
+              <p className="font-editorial text-xl italic text-[#0C261C] sm:text-3xl">
+                Every thesis variable backed by
               </p>
-              <h2 className="font-display mb-8 text-4xl font-extrabold tracking-tight text-[#0C261C] sm:text-6xl">
-                MOVES IN SYNC.
+              <h2 className="font-display mb-6 text-3xl font-extrabold tracking-tight text-[#0C261C] sm:mb-8 sm:text-6xl">
+                voice, photo &amp; GPS.
               </h2>
 
-              <div className="relative flex h-[340px] w-full items-center justify-center sm:h-[380px]">
-                {/* Painted Mustard Circle + Spinning Audio Tape Reel */}
+              <div className="relative flex h-[290px] w-full items-center justify-center sm:h-[370px]">
+                {/* Spinning Audio Tape Reel */}
                 <div
-                  className="absolute top-2 left-[4%] flex flex-col items-center sm:left-[12%]"
+                  className="absolute top-0 left-0 flex flex-col items-center sm:top-2 sm:left-[10%]"
                   style={{
-                    transform: `translate(${-deckSpread * 24}px, ${-deckSpread * 12}px)`,
+                    transform: `translate(${-deckSpread * 16}px, ${-deckSpread * 10}px)`,
                   }}
                 >
-                  <div className="relative flex h-36 w-36 items-center justify-center rounded-full bg-[#E5A728] shadow-md sm:h-44 sm:w-44">
+                  <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#E5A728] shadow-md sm:h-40 sm:w-40">
                     <svg
                       viewBox="0 0 120 120"
-                      className="h-28 w-28 sm:h-32 sm:w-32"
+                      className="h-20 w-20 sm:h-32 sm:w-32"
                       style={{ transform: `rotate(${reelDeg}deg)` }}
                       aria-hidden="true"
                     >
@@ -540,41 +530,41 @@ export function ScrollPaperOpening() {
                       <path d="M12 60 L44 48 L44 72 Z" fill="#CBD5E1" />
                     </svg>
                   </div>
-                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#0C261C] px-3 py-1 text-xs font-bold text-[#D4F257]">
-                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                    Native Voice Clip
+                  <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#0C261C] px-2.5 py-0.5 text-[11px] font-bold text-[#D4F257] sm:text-xs">
+                    <Mic className="h-3 w-3" aria-hidden="true" />
+                    48kHz Voice
                   </span>
                 </div>
 
-                {/* Center Cutout: User-Liked Gouache Scout & Farmer Illustration */}
+                {/* Center Gouache Interview Illustration */}
                 <div
-                  className="paper-sticker relative z-20 h-56 w-72 overflow-hidden sm:h-64 sm:w-96"
+                  className="paper-sticker relative z-20 h-44 w-60 overflow-hidden sm:h-64 sm:w-96"
                   style={{ transform: `rotate(${-2 + deckSpread * 3}deg)` }}
                 >
                   <Image
                     src="/images/art-scout-community.jpg"
-                    alt="Local scout interviewing an elder farmer in highland coffee and cacao terraces"
+                    alt="Local scout interviewing an elder farmer in highland coffee terraces"
                     fill
                     sizes="390px"
                     className="object-cover"
                   />
                 </div>
 
-                {/* Right Rigged Card: GPS & Photo Seal */}
+                {/* Right Rigged Card: GPS & Clipboard Seal */}
                 <div
-                  className="paper-sticker absolute right-[2%] bottom-2 z-30 w-48 !bg-[#0C261C] p-4 text-[#FAF7F0] sm:right-[10%] sm:w-56"
+                  className="paper-sticker absolute right-0 bottom-0 z-30 w-40 !bg-[#0C261C] p-3 text-[#FAF7F0] sm:right-[8%] sm:bottom-2 sm:w-56 sm:p-4"
                   style={{
-                    transform: `translate(${deckSpread * 20}px, ${deckSpread * 10}px) rotate(4deg)`,
+                    transform: `translate(${deckSpread * 14}px, ${deckSpread * 8}px) rotate(4deg)`,
                   }}
                 >
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#7CECC5]">
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                    GPS Locked ±3.1m
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#7CECC5] sm:text-xs">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                    GPS ±3.1m
                   </div>
-                  <p className="font-display mt-1 text-lg font-extrabold text-[#D4F257]">
+                  <p className="font-display mt-0.5 text-sm font-extrabold text-[#D4F257] sm:text-lg">
                     Consent + Photo
                   </p>
-                  <p className="mt-1 text-xs text-white/75">
+                  <p className="mt-0.5 hidden text-xs text-white/75 sm:block">
                     Timestamped directly on device before upload.
                   </p>
                 </div>
@@ -584,69 +574,80 @@ export function ScrollPaperOpening() {
         ) : null}
 
         {/* ================================================================
-            ACT E (Scenes 9-10): Continuous Vertical Parallax Pan, Ground to Sky
+            ACT E (0.56 - 0.74): Vertical Pan Ground to Sky + Offline Recorder
             ================================================================ */}
         {actEOp > 0.01 ? (
           <div
             className="absolute inset-0 overflow-hidden bg-gradient-to-b from-[#0F52AA] via-[#267AD8] to-[#87C1EE]"
             style={{ opacity: actEOp }}
           >
-            {/* Tall vertical world that smoothly pans DOWN as user scrolls UP into the sky */}
             <div
-              className="absolute inset-x-0 flex h-[210svh] flex-col justify-between px-5 pt-28 pb-24"
+              className="absolute inset-x-0 flex h-[200dvh] flex-col justify-between px-4 pt-20 pb-16 sm:px-8 sm:pt-28 sm:pb-24"
               style={{
-                transform: `translateY(${(-100 + panY * 100)}svh)`,
+                transform: `translateY(${-100 + panY * 100}dvh)`,
               }}
             >
-              {/* TOP OF PAN (Sky & Clouds, Action 10) */}
-              <div className="relative flex min-h-[82svh] flex-col items-center justify-center text-center">
-                <PaperCloud className="absolute top-6 left-[4%] w-48 sm:w-72" />
-                <PaperCloud className="absolute top-20 right-[6%] w-44 sm:w-64" />
-                <PaperCloud className="absolute bottom-14 left-[14%] w-52 sm:w-80" />
-                <PaperBird className="absolute top-14 left-[38%]" />
+              {/* TOP: Clouds + Masking Tape Note */}
+              <div className="relative flex min-h-[78dvh] flex-col items-center justify-center text-center">
+                <PaperCloud className="absolute top-6 left-[2%] w-32 sm:w-64" />
+                <PaperCloud className="absolute top-14 right-[4%] w-28 sm:w-56" />
+                <PaperBird className="absolute top-12 left-[34%]" />
 
-                <div className="relative z-10 max-w-2xl space-y-5">
-                  <div className="masking-tape mx-auto inline-block -rotate-2 px-6 py-2.5 font-editorial text-2xl font-bold italic text-[#1E1A16] sm:text-3xl">
-                    Works 100% offline
+                <div className="relative z-10 max-w-2xl space-y-4">
+                  <OfflineMountainRecorderIllustration className="mx-auto h-32 w-52 sm:h-40 sm:w-64" />
+                  <div className="masking-tape mx-auto inline-block -rotate-2 px-5 py-2 font-editorial text-xl font-bold italic text-[#1E1A16] sm:text-3xl">
+                    Captures 100% offline
                   </div>
-                  <h2 className="font-display text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] sm:text-6xl lg:text-7xl">
-                    ZERO SIGNAL NEEDED.
+                  <h2 className="font-display text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)] sm:text-6xl">
+                    zero signal. zero lost samples.
                   </h2>
-                  <p className="mx-auto max-w-lg text-base font-medium text-white/92 drop-shadow-xs sm:text-lg">
-                    Record voice, snap photos, and lock GPS deep in upland villages. Clarifield syncs automatically when scouts reach town.
+                  <p className="mx-auto max-w-md text-sm font-medium text-white/92 sm:text-lg">
+                    Record voice, snap site photos, and lock GPS in remote valleys. Syncs automatically when scouts reach town.
                   </p>
                 </div>
               </div>
 
-              {/* BOTTOM OF PAN (Rice Terraces & Delta Ground, Action 9) */}
-              <div className="relative flex min-h-[82svh] flex-col items-center justify-end gap-6 pb-8">
-                <div className="grid w-full max-w-4xl grid-cols-1 gap-6 sm:grid-cols-2">
-                  <div className="paper-sticker relative h-56 -rotate-2 overflow-hidden sm:h-64">
+              {/* BOTTOM: Real Rice, Coffee & Crop Fields */}
+              <div className="relative flex min-h-[78dvh] flex-col items-center justify-end gap-4 pb-6 sm:gap-6">
+                <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+                  <div className="paper-sticker relative h-40 -rotate-2 overflow-hidden sm:h-56">
                     <Image
-                      src="/images/photos/vietnam-rice-farmers.jpg"
-                      alt="Rice farmers working in rural Vietnam fields"
+                      src="/images/photos/vietnam-rice-planting.jpg"
+                      alt="Rice planting in rural Vietnam"
                       fill
-                      sizes="420px"
+                      sizes="320px"
                       className="object-cover"
                     />
-                    <span className="absolute bottom-3 left-3 rounded-full bg-[#FFFDF8]/92 px-3 py-1 text-xs font-bold text-[#0C261C]">
-                      Rural Vietnam Paddy
+                    <span className="absolute bottom-2 left-2 rounded-full bg-[#FFFDF8]/92 px-2.5 py-0.5 text-[11px] font-bold text-[#0C261C]">
+                      Vietnam Paddy
                     </span>
                   </div>
-                  <div className="paper-sticker relative h-56 rotate-2 overflow-hidden sm:h-64">
+                  <div className="paper-sticker relative h-40 rotate-2 overflow-hidden sm:h-56">
                     <Image
-                      src="/images/photos/indonesia-rice-terraces.jpg"
-                      alt="Lush terraced rice fields in Indonesia"
+                      src="/images/photos/indonesia-farmer-crop.jpg"
+                      alt="Farmer tending crops in Indonesia"
                       fill
-                      sizes="420px"
+                      sizes="320px"
                       className="object-cover"
                     />
-                    <span className="absolute bottom-3 left-3 rounded-full bg-[#FFFDF8]/92 px-3 py-1 text-xs font-bold text-[#0C261C]">
-                      Indonesia Terraces
+                    <span className="absolute bottom-2 left-2 rounded-full bg-[#FFFDF8]/92 px-2.5 py-0.5 text-[11px] font-bold text-[#0C261C]">
+                      Indonesia Crops
+                    </span>
+                  </div>
+                  <div className="paper-sticker relative col-span-2 mx-auto h-36 w-56 -rotate-1 overflow-hidden sm:col-span-1 sm:h-56 sm:w-full">
+                    <Image
+                      src="/images/photos/vietnam-khe-sanh-coffee.jpg"
+                      alt="Khe Sanh coffee harvest in Vietnam highlands"
+                      fill
+                      sizes="320px"
+                      className="object-cover"
+                    />
+                    <span className="absolute bottom-2 left-2 rounded-full bg-[#FFFDF8]/92 px-2.5 py-0.5 text-[11px] font-bold text-[#0C261C]">
+                      Khe Sanh Coffee
                     </span>
                   </div>
                 </div>
-                <p className="font-display text-2xl font-extrabold text-white drop-shadow-md sm:text-4xl">
+                <p className="font-display text-center text-xl font-extrabold text-white drop-shadow-md sm:text-4xl">
                   From remote valleys straight to clean data.
                 </p>
               </div>
@@ -655,124 +656,80 @@ export function ScrollPaperOpening() {
         ) : null}
 
         {/* ================================================================
-            ACT F (Scenes 11-12): Pinboard with Pushpins, Red Yarn & Verified Laptop
+            ACT F (0.71 - 0.89): Reviewer Pinboard (4 Photos Visible on Mobile!)
             ================================================================ */}
         {actFOp > 0.01 ? (
           <div
-            className="absolute inset-0 flex items-center justify-center bg-[#D8D3C8] px-5"
+            className="absolute inset-0 flex items-center justify-center bg-[#D8D3C8] px-4 sm:px-8"
             style={{ opacity: actFOp }}
           >
-            <div className="relative mx-auto flex h-[540px] w-full max-w-5xl items-center justify-center sm:h-[580px]">
+            <div className="relative mx-auto flex h-[540px] w-full max-w-5xl flex-col items-center justify-center gap-4 sm:h-[580px]">
               {/* Red Yarn Connection Lines */}
               <svg
                 viewBox="0 0 900 520"
-                className="pointer-events-none absolute inset-0 h-full w-full"
+                className="pointer-events-none absolute inset-0 hidden h-full w-full sm:block"
                 aria-hidden="true"
               >
-                <path
-                  d="M 150 110 Q 300 180 450 265"
-                  fill="none"
-                  stroke="#DC2626"
-                  strokeWidth="3.5"
-                  pathLength="100"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 * (1 - yarnDraw)}
-                />
-                <path
-                  d="M 750 110 Q 600 180 450 265"
-                  fill="none"
-                  stroke="#DC2626"
-                  strokeWidth="3.5"
-                  pathLength="100"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 * (1 - yarnDraw)}
-                />
-                <path
-                  d="M 160 410 Q 310 350 450 265"
-                  fill="none"
-                  stroke="#DC2626"
-                  strokeWidth="3.5"
-                  pathLength="100"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 * (1 - yarnDraw)}
-                />
-                <path
-                  d="M 740 410 Q 590 350 450 265"
-                  fill="none"
-                  stroke="#DC2626"
-                  strokeWidth="3.5"
-                  pathLength="100"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 * (1 - yarnDraw)}
-                />
+                <path d="M 150 110 Q 300 180 450 265" fill="none" stroke="#DC2626" strokeWidth="3.5" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - yarnDraw)} />
+                <path d="M 750 110 Q 600 180 450 265" fill="none" stroke="#DC2626" strokeWidth="3.5" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - yarnDraw)} />
+                <path d="M 160 410 Q 310 350 450 265" fill="none" stroke="#DC2626" strokeWidth="3.5" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - yarnDraw)} />
+                <path d="M 740 410 Q 590 350 450 265" fill="none" stroke="#DC2626" strokeWidth="3.5" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - yarnDraw)} />
               </svg>
 
-              {/* 4 Pinned Corner Field Photos */}
-              <div className="paper-sticker absolute top-6 left-2 hidden h-32 w-44 -rotate-6 sm:block">
-                <span className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
-                <div className="relative h-full w-full overflow-hidden rounded-[8px]">
-                  <Image src="/images/photos/mekong-tien-giang-field.jpg" alt="Mekong vegetable field" fill sizes="180px" className="object-cover" />
+              {/* Top 2 Pinned Photos (visible on mobile too!) */}
+              <div className="flex w-full justify-between gap-4 sm:absolute sm:inset-x-4 sm:top-6">
+                <div className="paper-sticker relative h-24 w-36 -rotate-4 sm:h-32 sm:w-44">
+                  <span className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
+                  <div className="relative h-full w-full overflow-hidden rounded-[8px]">
+                    <Image src="/images/photos/mekong-tien-giang-field.jpg" alt="Mekong vegetable field" fill sizes="180px" className="object-cover" />
+                  </div>
+                </div>
+                <div className="paper-sticker relative h-24 w-36 rotate-4 sm:h-32 sm:w-44">
+                  <span className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
+                  <div className="relative h-full w-full overflow-hidden rounded-[8px]">
+                    <Image src="/images/photos/thailand-chiang-mai-valley.jpg" alt="Chiang Mai valley agriculture" fill sizes="180px" className="object-cover" />
+                  </div>
                 </div>
               </div>
 
-              <div className="paper-sticker absolute top-6 right-2 hidden h-32 w-44 rotate-5 sm:block">
-                <span className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
-                <div className="relative h-full w-full overflow-hidden rounded-[8px]">
-                  <Image src="/images/photos/thailand-mae-salong-tea.jpg" alt="Northern Thailand tea slopes" fill sizes="180px" className="object-cover" />
-                </div>
-              </div>
-
-              <div className="paper-sticker absolute bottom-12 left-4 hidden h-32 w-44 rotate-4 sm:block">
-                <span className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
-                <div className="relative h-full w-full overflow-hidden rounded-[8px]">
-                  <Image src="/images/photos/indonesia-water-channel.jpg" alt="Indonesia irrigation channel" fill sizes="180px" className="object-cover" />
-                </div>
-              </div>
-
-              <div className="paper-sticker absolute right-4 bottom-12 hidden h-32 w-44 -rotate-5 sm:block">
-                <span className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
-                <div className="relative h-full w-full overflow-hidden rounded-[8px]">
-                  <Image src="/images/photos/kenya-smallholder-farm.jpg" alt="Smallholder farm in Kenya" fill sizes="180px" className="object-cover" />
-                </div>
-              </div>
-
-              {/* Center Cutout Laptop Frame + Red Marker Circle */}
+              {/* Center Verified File Card + Red Marker Circle */}
               <div className="relative z-20 w-full max-w-md text-center">
-                <div className="paper-sticker relative mx-auto !rounded-2xl !bg-[#FAF7F0] p-6 text-left shadow-2xl">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#0D7A5F]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                      Clarifield Review Complete
-                    </span>
-                    <span className="text-[#0C261C]/65">96% Quality</span>
+                <div className="paper-sticker relative mx-auto !rounded-2xl !bg-[#FAF7F0] p-4 text-left shadow-2xl sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0D7A5F]">
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        Review Complete · 96%
+                      </div>
+                      <p className="font-display mt-1 text-xl font-extrabold text-[#0C261C] sm:text-2xl">
+                        verified_thesis_data.csv
+                      </p>
+                    </div>
+                    <ForensicLoupeStampIllustration className="hidden h-16 w-24 shrink-0 sm:block" />
                   </div>
 
-                  <div className="mt-4 h-3.5 w-full overflow-hidden rounded-full bg-[#0C261C]/10">
+                  <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-[#0C261C]/10">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-[#0D7A5F] to-[#10B981]"
-                      style={{ width: `${Math.round(45 + yarnDraw * 55)}%` }}
+                      style={{ width: `${Math.round(50 + yarnDraw * 50)}%` }}
                     />
                   </div>
 
-                  <p className="font-display mt-4 text-2xl font-extrabold text-[#0C261C]">
-                    verified_study.csv
-                  </p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D7A5F]">
+                  <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D7A5F] sm:text-sm">
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Scouts paid instantly in VND, IDR, PHP &amp; THB
+                    Scouts paid locally in VND, IDR, PHP &amp; THB
                   </p>
 
-                  {/* Hand-drawn red marker loop circling the verified file */}
                   <svg
-                    viewBox="0 0 420 210"
-                    className="pointer-events-none absolute -inset-4 h-[calc(100%+32px)] w-[calc(100%+32px)]"
+                    viewBox="0 0 420 200"
+                    className="pointer-events-none absolute -inset-3 h-[calc(100%+24px)] w-[calc(100%+24px)] sm:-inset-4 sm:h-[calc(100%+32px)] sm:w-[calc(100%+32px)]"
                     aria-hidden="true"
                   >
                     <ellipse
                       cx="210"
-                      cy="105"
+                      cy="100"
                       rx="196"
-                      ry="90"
+                      ry="86"
                       fill="none"
                       stroke="#DC2626"
                       strokeWidth="6"
@@ -780,18 +737,34 @@ export function ScrollPaperOpening() {
                       pathLength="100"
                       strokeDasharray="100"
                       strokeDashoffset={100 * (1 - circleDraw)}
-                      transform="rotate(-2 210 105)"
+                      transform="rotate(-2 210 100)"
                     />
                   </svg>
                 </div>
 
-                <div className="mt-6">
-                  <p className="font-editorial text-xl italic text-[#1E1A16]">
-                    Clean data delivered in
+                <div className="mt-3 sm:mt-5">
+                  <p className="font-editorial text-lg italic text-[#1E1A16] sm:text-xl">
+                    Clean data ready for Stata, R &amp; Excel in
                   </p>
-                  <p className="font-display text-4xl font-extrabold text-[#0C261C] sm:text-5xl">
-                    48 HOURS.
+                  <p className="font-display text-3xl font-extrabold text-[#0C261C] sm:text-5xl">
+                    48 hours.
                   </p>
+                </div>
+              </div>
+
+              {/* Bottom 2 Pinned Photos (visible on mobile too!) */}
+              <div className="flex w-full justify-between gap-4 sm:absolute sm:inset-x-4 sm:bottom-6">
+                <div className="paper-sticker relative h-24 w-36 rotate-3 sm:h-32 sm:w-44">
+                  <span className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
+                  <div className="relative h-full w-full overflow-hidden rounded-[8px]">
+                    <Image src="/images/photos/water-quality-testing.jpg" alt="Water quality testing in the field" fill sizes="180px" className="object-cover" />
+                  </div>
+                </div>
+                <div className="paper-sticker relative h-24 w-36 -rotate-3 sm:h-32 sm:w-44">
+                  <span className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-red-600 shadow-md" />
+                  <div className="relative h-full w-full overflow-hidden rounded-[8px]">
+                    <Image src="/images/photos/kenya-smallholder-farm.jpg" alt="Smallholder farm in Kenya" fill sizes="180px" className="object-cover" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -799,120 +772,59 @@ export function ScrollPaperOpening() {
         ) : null}
 
         {/* ================================================================
-            ACT G (Scenes 13-14): Network Pullback & Torn-Paper Curtain Opening
+            ACT G (0.85 - 1.00): Deep Forest Backdrop (ZERO Mobile White Gap!)
             ================================================================ */}
         {actGIn > 0.01 ? (
           <div
-            className="absolute inset-0 overflow-hidden bg-[#FAF7F0]"
+            className="absolute inset-0 overflow-hidden bg-[#0A2017]"
             style={{ opacity: actGIn }}
           >
-            {/* Underneath preview: warm invitation into Hero */}
-            <div className="flex h-full flex-col items-center justify-center px-5 text-center text-[#0C261C]">
-              <p className="font-editorial text-2xl italic text-[#0D7A5F] sm:text-3xl">
+            <div className="flex h-full flex-col items-center justify-center px-5 text-center text-[#FAF7F0]">
+              <TopographicCompassIllustration className="mb-4 h-24 w-36 opacity-90 sm:h-28 sm:w-44" />
+              <p className="font-editorial text-xl italic text-[#F4D37E] sm:text-3xl">
                 Trusted across Southeast Asia &amp; worldwide
               </p>
-              <h2 className="font-display mt-2 max-w-3xl text-4xl font-extrabold leading-tight sm:text-6xl">
+              <h2 className="font-display mt-2 max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">
                 15 research teams. 100+ local scouts. 20 reviewers.
               </h2>
-              <p className="mt-4 text-base text-[#0C261C]/72">
-                Keep scrolling to enter the Clarifield platform
-              </p>
             </div>
 
-            {/* Top Torn Paper Curtain Sheet */}
+            {/* Torn Kraft Paper Curtains Parting Smoothly Into LandingHero */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[52%] bg-[#0C261C]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[52%] bg-[#181613]"
               style={{ transform: `translateY(${-curtainPart * 105}%)` }}
             >
-              <TornEdge color="#FAF7F0" className="absolute -bottom-[1px] h-12" />
+              <TornEdge color="#0A2017" className="absolute -bottom-[1px] h-10 sm:h-12" />
             </div>
 
-            {/* Bottom Torn Paper Curtain Sheet */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-[#0C261C]"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-[#181613]"
               style={{ transform: `translateY(${curtainPart * 105}%)` }}
             >
-              <TornEdge color="#FAF7F0" flip className="absolute -top-[1px] h-12" />
+              <TornEdge color="#0A2017" flip className="absolute -top-[1px] h-10 sm:h-12" />
             </div>
           </div>
         ) : null}
 
-        {/* ================================================================
-            MINIMAL TOP BAR: Logo + Skip to Platform
-            ================================================================ */}
-        <header className="relative z-40 mx-auto flex w-full max-w-[1320px] items-center justify-between px-5 pt-5 sm:px-8">
+        {/* Minimal Floating Logo (No Skip Button, No Bottom Bar) */}
+        <div className="pointer-events-none fixed-none absolute top-0 left-0 z-40 px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
           <ClarifieldLogo
             variant={isLightStage ? "dark" : "light"}
             size="md"
           />
-          <button
-            type="button"
-            onClick={skipToHero}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors cursor-pointer ${
-              isLightStage
-                ? "bg-[#0C261C] text-[#D4F257] hover:bg-[#143B2B]"
-                : "border border-white/25 bg-[#0C261C]/70 text-white backdrop-blur-md hover:bg-white hover:text-[#0C261C]"
-            }`}
-          >
-            <span>Skip to Platform</span>
-            <ArrowDown className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </header>
+        </div>
 
-        {/* ================================================================
-            BOTTOM BAR: 14-Action Scroll Progress Rail (Readable Sentence Case)
-            ================================================================ */}
-        <footer className="relative z-40 mx-auto w-full max-w-[1320px] px-5 pb-5 sm:px-8">
+        {/* Subtle borderless scroll cue only at very top, vanishes as soon as user scrolls */}
+        {p < 0.03 ? (
           <div
-            className={`mb-2.5 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold ${
-              isLightStage ? "text-[#0C261C]" : "text-white drop-shadow-sm"
-            }`}
+            className="pointer-events-none absolute inset-x-0 bottom-6 z-30 flex justify-center text-white/85 transition-opacity"
+            style={{ opacity: Math.max(0, 1 - p / 0.03) }}
           >
-            <span>
-              Scene {currentScene} of {TOTAL_SCENES}: {SCENE_LABELS[currentScene - 1]}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold opacity-85">
-              <span>Scroll down to advance</span>
-              <ArrowDown className="h-3.5 w-3.5 animate-bounce" aria-hidden="true" />
-            </span>
+            <ArrowDown className="h-6 w-6 animate-bounce drop-shadow-md" aria-hidden="true" />
           </div>
-
-          <div
-            className="grid grid-cols-14 gap-1"
-            role="tablist"
-            aria-label="Scroll opening scenes"
-          >
-            {Array.from({ length: TOTAL_SCENES }).map((_, i) => {
-              const segStart = i / TOTAL_SCENES;
-              const segEnd = (i + 1) / TOTAL_SCENES;
-              const fill = clamp01((p - segStart) / (segEnd - segStart));
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  role="tab"
-                  aria-selected={currentScene === i + 1}
-                  aria-label={`Jump to scene ${i + 1}: ${SCENE_LABELS[i]}`}
-                  onClick={() => scrollToScene(i)}
-                  className="py-1.5 cursor-pointer focus:outline-none"
-                >
-                  <div
-                    className={`h-1.5 w-full overflow-hidden rounded-full ${
-                      isLightStage ? "bg-[#0C261C]/18" : "bg-white/25"
-                    }`}
-                  >
-                    <div
-                      className="h-full rounded-full bg-[#E85334]"
-                      style={{ width: `${fill * 100}%` }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </footer>
+        ) : null}
       </div>
     </section>
   );

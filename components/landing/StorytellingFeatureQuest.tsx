@@ -25,6 +25,13 @@ import {
 } from "lucide-react";
 import { useClarifield } from "@/lib/clarifield-context";
 import { StackedPhotoDeck, type StackedPhotoItem } from "@/components/ui/stacked-photo-deck";
+import {
+  FieldClipboardSealIllustration,
+  ForensicLoupeStampIllustration,
+  OfflineMountainRecorderIllustration,
+  PayoutVoucherIllustration,
+  TopographicCompassIllustration,
+} from "@/components/illustrations/FieldEditorialIllustrations";
 import type {
   MapDispatchArc,
   MapGeofenceCircle,
@@ -172,6 +179,7 @@ const GEOFENCE_VILLAGES = [
     lat: 10.0452,
     lng: 105.7469,
     radius: 650,
+    thumb: "/images/photos/vietnam-mangrove-forest.jpg",
     language: "Vietnamese",
     script:
       "Your voice and location stay anonymous for research. You may stop anytime or delete your answer within 90 days.",
@@ -182,19 +190,21 @@ const GEOFENCE_VILLAGES = [
     lat: -0.0263,
     lng: 109.3425,
     radius: 850,
+    thumb: "/images/photos/indonesia-water-channel.jpg",
     language: "Bahasa Indonesia",
     script:
       "Suara dan lokasi Anda tetap anonim untuk penelitian. Anda boleh berhenti kapan saja atau menghapus jawaban dalam 90 hari.",
   },
   {
-    id: "mindanao",
-    label: "Mindanao, PH",
-    lat: 7.8731,
-    lng: 125.0928,
+    id: "chiangmai",
+    label: "Chiang Mai, TH",
+    lat: 18.7883,
+    lng: 98.9853,
     radius: 750,
-    language: "Cebuano",
+    thumb: "/images/photos/thailand-chiang-mai-valley.jpg",
+    language: "Thai",
     script:
-      "Ang imong tingog ug lokasyon magpabiling pribado para sa panukiduki. Pwede ka mohunong bisan kanus-a sulod sa 90 ka adlaw.",
+      "เสียงและตำแหน่งของคุณจะถูกเก็บเป็นความลับเพื่อการวิจัย คุณสามารถหยุดได้ทุกเมื่อภายใน 90 วัน",
   },
 ] as const;
 
@@ -246,12 +256,32 @@ const NEARBY_STACK_PHOTOS: ReadonlyArray<StackedPhotoItem> = [
     payout: "355,880 VND",
   },
   {
+    id: "vn-coffee",
+    src: "/images/photos/vietnam-khe-sanh-coffee.jpg",
+    alt: "Khe Sanh highland coffee farming in Vietnam",
+    location: "Khe Sanh Hills",
+    country: "Vietnam",
+    caption: "Smallholder coffee shade & harvest survey",
+    tag: "Open Study",
+    payout: "355,880 VND",
+  },
+  {
     id: "mk-boats",
     src: "/images/photos/mekong-cai-be-boats.jpg",
     alt: "Boats on the Mekong River in Cai Be, Vietnam",
     location: "Cái Bè River",
     country: "Vietnam",
     caption: "Mekong salinity & river market pricing",
+    tag: "Open Study",
+    payout: "355,880 VND",
+  },
+  {
+    id: "vn-central",
+    src: "/images/photos/vietnam-central-agriculture.jpg",
+    alt: "Central Vietnam agricultural valley plots",
+    location: "Central Valley",
+    country: "Vietnam",
+    caption: "Plot boundary & fertilizer input log",
     tag: "Open Study",
     payout: "355,880 VND",
   },
@@ -265,45 +295,53 @@ const NEARBY_STACK_PHOTOS: ReadonlyArray<StackedPhotoItem> = [
     tag: "Open Study",
     payout: "867 PHP",
   },
-  {
-    id: "th-tea",
-    src: "/images/photos/thailand-mae-salong-tea.jpg",
-    alt: "Tea slopes in northern Thailand",
-    location: "Chiang Rai Hills",
-    country: "Thailand",
-    caption: "Tea cooperative shade & climate log",
-    tag: "Open Study",
-    payout: "519 THB",
-  },
 ];
 
 const OFFLINE_STACK_PHOTOS: ReadonlyArray<StackedPhotoItem> = [
   {
-    id: "vn-paddy",
-    src: "/images/photos/vietnam-rice-farmers.jpg",
-    alt: "Vietnamese rice farmers working across flooded paddy fields",
-    location: "Mekong Polder",
+    id: "water-sample",
+    src: "/images/photos/water-field-sampling.jpg",
+    alt: "Field sampling of rural water supply",
+    location: "Estuary Station",
     country: "Vietnam",
-    caption: "Offline capture saved with GPS ±3.1m",
+    caption: "Salinity & pH test sealed offline",
     tag: "Offline Saved",
+  },
+  {
+    id: "vn-planting",
+    src: "/images/photos/vietnam-rice-planting.jpg",
+    alt: "Farmers planting rice seedlings in Vietnam",
+    location: "Red River & Mekong",
+    country: "Vietnam",
+    caption: "Crop calendar clip & GPS ±3.1m",
+    tag: "Offline Saved",
+  },
+  {
+    id: "id-crop",
+    src: "/images/photos/indonesia-farmer-crop.jpg",
+    alt: "Indonesian farmer inspecting crops in field",
+    location: "Kapuas Basin",
+    country: "Indonesia",
+    caption: "Pest inspection photo & voice note",
+    tag: "Queued to Sync",
+  },
+  {
+    id: "vn-mangrove",
+    src: "/images/photos/vietnam-mangrove-forest.jpg",
+    alt: "Mangrove forest conservation zone in Vietnam",
+    location: "Coastal Mangroves",
+    country: "Vietnam",
+    caption: "Carbon plot record saved locally",
+    tag: "Synced Ready",
   },
   {
     id: "id-water",
     src: "/images/photos/indonesia-water-channel.jpg",
     alt: "Traditional irrigation channel in Indonesia",
-    location: "Kapuas Basin",
+    location: "West Kalimantan",
     country: "Indonesia",
-    caption: "Water depth photo & 38s voice note",
+    caption: "Canal depth measurement & consent",
     tag: "Queued to Sync",
-  },
-  {
-    id: "mk-veg",
-    src: "/images/photos/mekong-tien-giang-field.jpg",
-    alt: "Vegetable field in Tien Giang, Vietnam",
-    location: "Tiền Giang",
-    country: "Vietnam",
-    caption: "Soil check sealed with consent record",
-    tag: "Synced Ready",
   },
   {
     id: "ke-farm",
@@ -333,7 +371,7 @@ const REVIEW_PACKETS = [
   {
     id: "vn",
     label: "Mekong · Vietnamese",
-    photo: "/images/photos/mekong-cai-be-boats.jpg",
+    photo: "/images/photos/water-quality-testing.jpg",
     scout: "Nguyễn Thảo",
     quote: "Dry season river salinity arrived three weeks earlier than last year near the west gate.",
     total: 96,
@@ -348,7 +386,7 @@ const REVIEW_PACKETS = [
   {
     id: "id",
     label: "Kalimantan · Bahasa",
-    photo: "/images/photos/indonesia-water-channel.jpg",
+    photo: "/images/photos/indonesia-farmer-crop.jpg",
     scout: "Budi Santoso",
     quote: "Water level held 38 cm below the canal marker after morning rain across plot four.",
     total: 98,
@@ -363,7 +401,7 @@ const REVIEW_PACKETS = [
   {
     id: "ph",
     label: "Mindanao · Cebuano",
-    photo: "/images/photos/philippines-upland-terraces.jpg",
+    photo: "/images/photos/mekong-cai-be-boats.jpg",
     scout: "Maricel Cruz",
     quote: "Shade trees protected sixty percent of young cacao pods during the ridge windstorm.",
     total: 92,
@@ -515,9 +553,12 @@ export function StorytellingFeatureQuest() {
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#E5F1EA] px-4 py-1.5 text-sm font-semibold text-[#0D7A5F]">
-              Step 1 of 9 · Research Team
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#0D7A5F]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0C261C] text-xs font-extrabold text-[#D4F257]">
+                1
+              </span>
+              <span>Pick Locations</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Pick locations{" "}
               <span className="font-editorial block font-normal italic marker-citron text-[#0C261C]">
@@ -567,17 +608,17 @@ export function StorytellingFeatureQuest() {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-[28px] border border-[#0C261C]/12 bg-white p-3 shadow-xl">
+          <div className="space-y-4 lg:col-span-7">
+            <div className="overflow-hidden rounded-[28px] border border-[#0C261C]/12 bg-white p-2.5 shadow-xl sm:p-3">
               <RealCorridorMap
                 center={[selectedQuota.lat, selectedQuota.lng]}
                 zoom={selectedQuota.zoom}
                 theme="light"
-                heightClassName="h-[400px] sm:h-[460px]"
+                heightClassName="h-[290px] sm:h-[450px]"
                 regions={step1Pins}
                 onSelectRegion={(id) => setSelectedQuotaId(id)}
               />
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1 text-xs sm:text-sm">
                 <span className="font-bold text-[#0C261C]">
                   Focused: {selectedQuota.name} ({selectedQuota.sub})
                 </span>
@@ -585,6 +626,12 @@ export function StorytellingFeatureQuest() {
                   Local currency: {selectedQuota.fx}
                 </span>
               </div>
+            </div>
+            <div className="hidden items-center justify-end gap-4 pr-2 sm:flex">
+              <p className="max-w-xs text-right text-xs font-medium text-[#0C261C]/68">
+                Balanced quotas keep remote mountain and river communities represented accurately.
+              </p>
+              <TopographicCompassIllustration className="h-20 w-32 shrink-0" />
             </div>
           </div>
         </div>
@@ -666,9 +713,12 @@ export function StorytellingFeatureQuest() {
           </div>
 
           <div className="order-1 space-y-6 lg:order-2 lg:col-span-5">
-            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#0D7A5F] shadow-xs">
-              Step 2 of 9 · Survey Builder
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#0D7A5F]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0C261C] text-xs font-extrabold text-[#D4F257]">
+                2
+              </span>
+              <span>Survey Builder</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Ask clearly.{" "}
               <span className="font-editorial block font-normal italic marker-sun text-[#0C261C]">
@@ -679,6 +729,18 @@ export function StorytellingFeatureQuest() {
               Mix multiple choice, 1 to 5 ratings, numbers, voice notes, and photos in minutes. Or type one sentence and let{" "}
               <strong>AI Survey Maker</strong> draft it for you.
             </p>
+            <div className="flex items-center gap-4 pt-1">
+              <FieldClipboardSealIllustration className="h-24 w-32 shrink-0" />
+              <div className="relative hidden h-24 w-36 overflow-hidden rounded-2xl border-4 border-white shadow-md sm:block">
+                <Image
+                  src="/images/photos/water-quality-testing.jpg"
+                  alt="Water supply field verification"
+                  fill
+                  sizes="150px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2 text-sm font-semibold">
               <span className="rounded-full bg-white px-4 py-1.5 shadow-xs">
                 Multiple Choice
@@ -706,9 +768,12 @@ export function StorytellingFeatureQuest() {
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#B84623] shadow-xs">
-              Step 3 of 9 · Safety &amp; Ethics
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#B84623]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#B84623] text-xs font-extrabold text-white">
+                3
+              </span>
+              <span>GPS &amp; Consent</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Right place.{" "}
               <span className="font-editorial block font-normal italic marker-coral text-[#261610]">
@@ -741,27 +806,37 @@ export function StorytellingFeatureQuest() {
               })}
             </div>
 
-            <div className="rounded-3xl bg-[#FFFDF8] p-5 shadow-lg">
-              <div className="flex items-center justify-between text-xs font-bold text-[#0D7A5F]">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  Consent Script · {selectedVillage.language}
-                </span>
-                <span className="text-[#261610]/60">90 day opt out</span>
+            <div className="flex items-center gap-3.5 rounded-3xl bg-[#FFFDF8] p-4 shadow-lg sm:p-5">
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl">
+                <Image
+                  src={selectedVillage.thumb}
+                  alt={selectedVillage.label}
+                  fill
+                  sizes="80px"
+                  className="object-cover"
+                />
               </div>
-              <p className="font-editorial mt-3 text-lg italic leading-relaxed text-[#0C261C]">
-                &ldquo;{selectedVillage.script}&rdquo;
-              </p>
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0D7A5F]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    Consent Script · {selectedVillage.language}
+                  </span>
+                </div>
+                <p className="font-editorial mt-1.5 text-sm italic leading-relaxed text-[#0C261C] sm:text-base">
+                  &ldquo;{selectedVillage.script}&rdquo;
+                </p>
+              </div>
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-[28px] border border-[#261610]/12 bg-white p-3 shadow-xl">
+            <div className="overflow-hidden rounded-[28px] border border-[#261610]/12 bg-white p-2.5 shadow-xl sm:p-3">
               <RealCorridorMap
                 center={[selectedVillage.lat, selectedVillage.lng]}
                 zoom={13}
                 theme="light"
-                heightClassName="h-[400px] sm:h-[450px]"
+                heightClassName="h-[290px] sm:h-[440px]"
                 geofenceCircles={villageGeofences}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-1 text-sm">
@@ -788,10 +863,13 @@ export function StorytellingFeatureQuest() {
         <div className="relative z-10 mx-auto w-full max-w-[1320px] space-y-8 px-5 sm:px-8">
           <div className="grid items-end gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-[#D4F257]">
+              <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#D4F257]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D4F257] text-xs font-extrabold text-[#0C261C]">
+                  4
+                </span>
                 <Radio className="h-4 w-4 animate-pulse" aria-hidden="true" />
-                Step 4 of 9 · Go Live Worldwide
-              </span>
+                <span>Budget &amp; Go Live</span>
+              </div>
               <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
                 Lock the budget.{" "}
                 <span className="font-editorial font-normal italic text-[#7CECC5]">
@@ -867,7 +945,7 @@ export function StorytellingFeatureQuest() {
               center={[12, 62]}
               zoom={3}
               theme="dark"
-              heightClassName="h-[380px] sm:h-[430px]"
+              heightClassName="h-[300px] sm:h-[430px]"
               hubMarkers={DISPATCH_HUBS}
               regions={DISPATCH_TARGETS}
               dispatchArcs={DISPATCH_ARCS}
@@ -889,9 +967,12 @@ export function StorytellingFeatureQuest() {
           </div>
 
           <div className="space-y-6 lg:col-span-5">
-            <span className="inline-flex items-center rounded-full bg-[#E5F1EA] px-4 py-1.5 text-sm font-semibold text-[#166534]">
-              Step 5 of 9 · Nearby Studies
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#166534]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0C261C] text-xs font-extrabold text-[#D4F257]">
+                5
+              </span>
+              <span>Nearby Studies</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Trusted neighbors{" "}
               <span className="font-editorial block font-normal italic marker-mint text-[#0C261C]">
@@ -944,10 +1025,13 @@ export function StorytellingFeatureQuest() {
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-amber-300">
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-amber-300">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D4F257] text-xs font-extrabold text-[#0C261C]">
+                6
+              </span>
               <WifiOff className="h-4 w-4" aria-hidden="true" />
-              Step 6 of 9 · Record Offline
-            </span>
+              <span>Record Offline</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Zero signal.{" "}
               <span className="font-editorial block font-normal italic text-[#D4F257]">
@@ -957,6 +1041,7 @@ export function StorytellingFeatureQuest() {
             <p className="max-w-md text-[17px] leading-relaxed text-white/82">
               Record 45 second voice clips, snap site photos, and lock GPS completely offline. Everything saves safely and syncs once back in town.
             </p>
+            <OfflineMountainRecorderIllustration className="hidden h-28 w-44 sm:block" />
 
             {/* Interactive Offline Queue Dashboard */}
             <div className="space-y-4 rounded-3xl border border-white/15 bg-white/8 p-5 backdrop-blur-sm">
@@ -1018,9 +1103,12 @@ export function StorytellingFeatureQuest() {
       >
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
-            <span className="inline-flex items-center rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-[#6EE7EE]">
-              Step 7 of 9 · Smart Screening
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#6EE7EE]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#6EE7EE] text-xs font-extrabold text-[#0C1720]">
+                7
+              </span>
+              <span>Fraud Filter</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Bad data gets{" "}
               <span className="font-editorial block font-normal italic text-[#D4F257]">
@@ -1030,6 +1118,7 @@ export function StorytellingFeatureQuest() {
             <p className="max-w-md text-[17px] leading-relaxed text-white/80">
               Before a human reviewer even clicks play, Clarifield checks GPS distance, duplicate photos, and hidden check questions.
             </p>
+            <ForensicLoupeStampIllustration className="hidden h-24 w-36 sm:block" />
 
             {/* 4 KPI Summary Tiles */}
             <div className="grid grid-cols-2 gap-3">
@@ -1148,9 +1237,12 @@ export function StorytellingFeatureQuest() {
 
           {/* Right Quality Review Scorecard (100% Filled Bars!) */}
           <div className="space-y-6 lg:col-span-6">
-            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#0E7490] shadow-xs">
-              Step 8 of 9 · Quality Review Desk
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#0E7490]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0C1720] text-xs font-extrabold text-[#D4F257]">
+                8
+              </span>
+              <span>Quality Review</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Real reviewers check{" "}
               <span className="font-editorial block font-normal italic marker-mint text-[#0C1720]">
@@ -1252,12 +1344,17 @@ export function StorytellingFeatureQuest() {
                 ))}
               </div>
 
-              <p className="font-display mt-5 text-4xl font-extrabold text-[#0C261C] sm:text-5xl">
-                {activeCurrency.amount}
-              </p>
-              <p className="mt-1 text-sm text-[#261610]/70">
-                Direct local transfer to {activeCurrency.region}
-              </p>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-display mt-3 text-4xl font-extrabold text-[#0C261C] sm:text-5xl">
+                    {activeCurrency.amount}
+                  </p>
+                  <p className="mt-1 text-sm text-[#261610]/70">
+                    Direct local transfer to {activeCurrency.region}
+                  </p>
+                </div>
+                <PayoutVoucherIllustration className="mt-2 h-20 w-20 shrink-0" />
+              </div>
               <dl className="mt-6 space-y-2 border-t border-dashed border-[#261610]/20 pt-4 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-[#261610]/65">Quality score</dt>
@@ -1274,9 +1371,12 @@ export function StorytellingFeatureQuest() {
 
           {/* Right Live Table Preview + Exports */}
           <div className="space-y-6 lg:col-span-7">
-            <span className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#B84623] shadow-xs">
-              Step 9 of 9 · Payout &amp; Downloads
-            </span>
+            <div className="inline-flex items-center gap-2.5 text-sm font-bold text-[#B84623]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#B84623] text-xs font-extrabold text-white">
+                9
+              </span>
+              <span>Payout &amp; Exports</span>
+            </div>
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-5xl">
               Scouts paid fairly.{" "}
               <span className="font-editorial block font-normal italic marker-citron text-[#0C261C]">

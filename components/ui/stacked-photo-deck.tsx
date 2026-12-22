@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
@@ -22,9 +22,9 @@ interface StackedPhotoDeckProps {
   tapeColor?: string;
 }
 
-const FAN_ROTATIONS = [0, -5.5, 4.8, -8.5, 8.2];
+const FAN_ROTATIONS = [0, -5.2, 4.6, -8, 7.8];
 const FAN_OFFSET_X = [0, -28, 30, -48, 50];
-const FAN_OFFSET_Y = [0, 12, 16, 26, 30];
+const FAN_OFFSET_Y = [0, 12, 16, 24, 28];
 
 export function StackedPhotoDeck({
   items,
@@ -33,12 +33,35 @@ export function StackedPhotoDeck({
 }: StackedPhotoDeckProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const count = items.length;
   if (count === 0) return null;
 
   const goNext = () => setActiveIndex((prev) => (prev + 1) % count);
   const goPrev = () => setActiveIndex((prev) => (prev - 1 + count) % count);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+    const delta = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (delta < -36) goNext();
+    else if (delta > 36) goPrev();
+  };
 
   const ordered = items.map((item, idx) => {
     const stackPos = (idx - activeIndex + count) % count;
@@ -48,19 +71,22 @@ export function StackedPhotoDeck({
   const isDark = tone === "dark";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div
-        className="relative mx-auto h-[370px] w-full max-w-[540px] sm:h-[420px]"
+        className="relative mx-auto h-[320px] w-full max-w-[540px] sm:h-[420px]"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
         {ordered.map(({ item, idx, stackPos }) => {
           const isFront = stackPos === 0;
           const clampedPos = Math.min(stackPos, FAN_ROTATIONS.length - 1);
-          const spread = isHovered ? 1.48 : 1;
+          const mobileScale = isMobile ? 0.52 : 1;
+          const spread = (isHovered ? 1.44 : 1) * mobileScale;
           const rotateDeg = isFront
             ? -0.8
-            : FAN_ROTATIONS[clampedPos] * (isHovered ? 1.18 : 1);
+            : FAN_ROTATIONS[clampedPos] * (isHovered ? 1.15 : 1);
           const offsetX = FAN_OFFSET_X[clampedPos] * spread;
           const offsetY = FAN_OFFSET_Y[clampedPos] * (isHovered ? 0.85 : 1);
           const scale = isFront ? 1 : Math.max(0.84, 1 - stackPos * 0.045);
@@ -84,9 +110,9 @@ export function StackedPhotoDeck({
                 damping: 26,
                 mass: 0.75,
               }}
-              whileHover={isFront ? { y: -6, scale: 1.015 } : { y: offsetY - 12 }}
+              whileHover={isFront ? { y: -6, scale: 1.015 } : { y: offsetY - 10 }}
               aria-label={`View photo: ${item.location}, ${item.country}`}
-              className="paper-sticker absolute inset-x-4 top-2 bottom-4 flex cursor-pointer flex-col overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:inset-x-8"
+              className="paper-sticker absolute inset-x-3 top-2 bottom-4 flex cursor-pointer flex-col overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:inset-x-8"
               style={{
                 transformOrigin: "center bottom",
               }}
@@ -103,7 +129,7 @@ export function StackedPhotoDeck({
                   src={item.src}
                   alt={item.alt}
                   fill
-                  sizes="(max-width: 768px) 90vw, 480px"
+                  sizes="(max-width: 768px) 92vw, 480px"
                   className="object-cover object-center transition-transform duration-500"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
@@ -123,8 +149,10 @@ export function StackedPhotoDeck({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 px-2 pt-2.5 pb-1 text-[#0C261C]">
-                <p className="line-clamp-1 text-sm font-semibold">{item.caption}</p>
+              <div className="flex items-center justify-between gap-2 px-2 pt-2.5 pb-1 text-[#0C261C]">
+                <p className="line-clamp-1 text-xs font-semibold sm:text-sm">
+                  {item.caption}
+                </p>
                 <span className="shrink-0 rounded-full bg-[#E5F1EA] px-2.5 py-0.5 text-xs font-bold text-[#0D7A5F]">
                   {idx + 1} / {count}
                 </span>
@@ -134,9 +162,9 @@ export function StackedPhotoDeck({
         })}
       </div>
 
-      {/* Interactive controls & thumbnail selector */}
+      {/* Controls & scrollable thumbnail strip */}
       <div className="mx-auto flex max-w-[540px] flex-wrap items-center justify-between gap-3 px-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {items.map((item, idx) => {
             const active = idx === activeIndex;
             return (
@@ -145,7 +173,7 @@ export function StackedPhotoDeck({
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Select ${item.location}`}
-                className={`relative h-10 w-12 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
+                className={`relative h-9 w-11 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer sm:h-10 sm:w-12 ${
                   active
                     ? "scale-105 border-[#D4F257] shadow-md"
                     : isDark
@@ -165,7 +193,7 @@ export function StackedPhotoDeck({
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={goPrev}

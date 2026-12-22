@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import { Hand, Lock } from "lucide-react";
 
 export interface MapRegionPin {
   id: string;
@@ -64,6 +65,15 @@ interface RealCorridorMapProps {
   className?: string;
 }
 
+const ESRI_LIGHT_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
+const ESRI_DARK_BASE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const ESRI_DARK_REF_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+const OSM_FALLBACK_URL =
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
 function buildCurvedArc(
   fromLat: number,
   fromLng: number,
@@ -98,11 +108,62 @@ function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function addBasemapLayers(
+  map: L.Map,
+  targetTheme: "light" | "dark",
+  existingLayers: L.TileLayer[],
+  switchedRef: React.MutableRefObject<boolean>
+): L.TileLayer[] {
+  existingLayers.forEach((layer) => map.removeLayer(layer));
+
+  const nextLayers: L.TileLayer[] = [];
+  let errorCount = 0;
+
+  const handleTileError = () => {
+    errorCount += 1;
+    if (errorCount > 4 && !switchedRef.current) {
+      switchedRef.current = true;
+      nextLayers.forEach((layer) => map.removeLayer(layer));
+      const fallback = L.tileLayer(OSM_FALLBACK_URL, {
+        maxZoom: 18,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+      }).addTo(map);
+      nextLayers.length = 0;
+      nextLayers.push(fallback);
+    }
+  };
+
+  if (targetTheme === "dark") {
+    const base = L.tileLayer(ESRI_DARK_BASE_URL, {
+      maxZoom: 16,
+      attribution:
+        'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a>, USGS, OpenStreetMap',
+    }).addTo(map);
+    const labels = L.tileLayer(ESRI_DARK_REF_URL, {
+      maxZoom: 16,
+      pane: "tilePane",
+    }).addTo(map);
+    base.on("tileerror", handleTileError);
+    nextLayers.push(base, labels);
+  } else {
+    const topo = L.tileLayer(ESRI_LIGHT_URL, {
+      maxZoom: 18,
+      attribution:
+        'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a>, USGS, OpenStreetMap',
+    }).addTo(map);
+    topo.on("tileerror", handleTileError);
+    nextLayers.push(topo);
+  }
+
+  return nextLayers;
+}
+
 export default function RealCorridorMap({
   center,
   zoom,
   theme = "light",
-  heightClassName = "h-[360px]",
+  heightClassName = "h-[300px] sm:h-[380px]",
   regions = [],
   geofenceCircles = [],
   samplePins = [],
@@ -116,11 +177,15 @@ export default function RealCorridorMap({
 }: RealCorridorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const tileLayersRef = useRef<L.TileLayer[]>([]);
+  const fallbackSwitchedRef = useRef<boolean>(false);
   const overlayLayerRef = useRef<L.LayerGroup | null>(null);
   const lastViewRef = useRef<string>("");
   const regionCbRef = useRef(onSelectRegion);
   const sampleCbRef = useRef(onSelectSample);
+
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [mobileDragUnlocked, setMobileDragUnlocked] = useState(false);
 
   useEffect(() => {
     regionCbRef.current = onSelectRegion;
@@ -130,10 +195,13 @@ export default function RealCorridorMap({
     sampleCbRef.current = onSelectSample;
   }, [onSelectSample]);
 
-  // Initialize Leaflet map once
+  // Initialize Leaflet map once with zero-API-key Esri basemaps and mobile-safe scroll lock
   useEffect(() => {
     const el = containerRef.current;
     if (!el || mapRef.current) return;
+
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    setIsMobileViewport(isMobile);
 
     const map = L.map(el, {
       center,
@@ -142,53 +210,81 @@ export default function RealCorridorMap({
       maxZoom: 16,
       zoomControl: showZoomControl,
       scrollWheelZoom,
+      dragging: !isMobile,
       worldCopyJump: true,
       attributionControl: true,
     });
 
-    const tileUrl =
-      theme === "dark"
-        ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-
-    const tiles = L.tileLayer(tileUrl, {
-      subdomains: "abcd",
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/" target="_blank" rel="noreferrer">CARTO</a>',
-    }).addTo(map);
+    fallbackSwitchedRef.current = false;
+    tileLayersRef.current = addBasemapLayers(
+      map,
+      theme,
+      [],
+      fallbackSwitchedRef
+    );
 
     const group = L.layerGroup().addTo(map);
-
     mapRef.current = map;
-    tileLayerRef.current = tiles;
     overlayLayerRef.current = group;
     lastViewRef.current = `${center[0].toFixed(4)},${center[1].toFixed(4)},${zoom}`;
 
-    const observer = new ResizeObserver(() => {
+    const rafId = window.requestAnimationFrame(() => {
       map.invalidateSize({ animate: false });
     });
-    observer.observe(el);
+    const timerId = window.setTimeout(() => {
+      map.invalidateSize({ animate: false });
+    }, 240);
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    resizeObserver.observe(el);
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          map.invalidateSize({ animate: false });
+        }
+      },
+      { threshold: 0.1 }
+    );
+    intersectionObserver.observe(el);
 
     return () => {
-      observer.disconnect();
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
       map.remove();
       mapRef.current = null;
-      tileLayerRef.current = null;
+      tileLayersRef.current = [];
       overlayLayerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Swap tile theme if changed dynamically
+  // Toggle mobile single-finger drag so vertical page scroll never traps
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMobileViewport) return;
+    if (mobileDragUnlocked) {
+      map.dragging.enable();
+    } else {
+      map.dragging.disable();
+    }
+  }, [isMobileViewport, mobileDragUnlocked]);
+
+  // Swap Esri tile theme if changed dynamically
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const nextUrl =
-      theme === "dark"
-        ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-    tileLayerRef.current?.setUrl(nextUrl);
+    fallbackSwitchedRef.current = false;
+    tileLayersRef.current = addBasemapLayers(
+      map,
+      theme,
+      tileLayersRef.current,
+      fallbackSwitchedRef
+    );
   }, [theme]);
 
   // Smooth flyTo when center or zoom changes
@@ -207,26 +303,24 @@ export default function RealCorridorMap({
     if (!group) return;
     group.clearLayers();
 
-    // 1. Dispatch geodesic arcs
     dispatchArcs.forEach((arc) => {
       const curve = buildCurvedArc(arc.fromLat, arc.fromLng, arc.toLat, arc.toLng);
       L.polyline(curve, {
         color: arc.color ?? "#D4F257",
-        weight: 2.4,
-        opacity: 0.88,
+        weight: 2.5,
+        opacity: 0.9,
         dashArray: "7 6",
         interactive: false,
       }).addTo(group);
     });
 
-    // 2. Metric geofence circles
     geofenceCircles.forEach((gf) => {
       const circle = L.circle([gf.lat, gf.lng], {
         radius: gf.radiusMeters,
         color: gf.color ?? "#10B981",
-        weight: 2,
+        weight: 2.2,
         fillColor: gf.fillColor ?? "#10B981",
-        fillOpacity: gf.fillOpacity ?? 0.14,
+        fillOpacity: gf.fillOpacity ?? 0.16,
         dashArray: gf.dashArray,
       }).addTo(group);
 
@@ -238,7 +332,6 @@ export default function RealCorridorMap({
       }
     });
 
-    // 3. Dispatch hub markers
     hubMarkers.forEach((hub) => {
       const icon = L.divIcon({
         className: "clarifield-hub-pin",
@@ -252,7 +345,6 @@ export default function RealCorridorMap({
       L.marker([hub.lat, hub.lng], { icon, interactive: false }).addTo(group);
     });
 
-    // 4. Field region markers
     regions.forEach((reg) => {
       const isDark = theme === "dark";
       const bg = reg.isActive
@@ -270,7 +362,7 @@ export default function RealCorridorMap({
             : "rgba(12,38,28,0.22)";
       const dot = reg.isLive ? "#10B981" : reg.isActive ? "#0C261C" : "#10B981";
       const badgeHtml = reg.currency
-        ? `<span style="opacity:0.7;font-size:10px;font-weight:600;">${escapeHtml(reg.currency)}</span>`
+        ? `<span style="opacity:0.75;font-size:10px;font-weight:600;">${escapeHtml(reg.currency)}</span>`
         : "";
       const liveTag = reg.isLive
         ? `<span style="background:#10B981;color:#052e16;font-size:9px;font-weight:800;padding:1px 5px;border-radius:999px;">LIVE</span>`
@@ -306,7 +398,6 @@ export default function RealCorridorMap({
       });
     });
 
-    // 5. Evidence sample pins + thermal glow
     samplePins.forEach((pin) => {
       const color =
         pin.status === "FLAGGED"
@@ -351,9 +442,33 @@ export default function RealCorridorMap({
     <div
       className={`clarifield-map ${
         theme === "dark" ? "clarifield-map-dark" : "clarifield-map-light"
-      } relative w-full overflow-hidden rounded-2xl ${heightClassName} ${className}`}
+      } relative min-h-[260px] w-full overflow-hidden rounded-2xl ${heightClassName} ${className}`}
     >
       <div ref={containerRef} className="h-full w-full" />
+
+      {isMobileViewport ? (
+        <button
+          type="button"
+          onClick={() => setMobileDragUnlocked((v) => !v)}
+          className={`absolute bottom-2.5 left-2.5 z-[25] inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold shadow-md cursor-pointer ${
+            mobileDragUnlocked
+              ? "bg-[#D4F257] text-[#0C261C]"
+              : "border border-white/25 bg-[#0C261C]/88 text-white backdrop-blur-xs"
+          }`}
+        >
+          {mobileDragUnlocked ? (
+            <>
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Lock Scroll</span>
+            </>
+          ) : (
+            <>
+              <Hand className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Explore Map</span>
+            </>
+          )}
+        </button>
+      ) : null}
     </div>
   );
 }

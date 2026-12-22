@@ -57,7 +57,7 @@ export function LandingHero() {
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061811]/88 via-[#071A12]/42 to-transparent"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-5 pt-28 pb-12 sm:px-8 sm:pb-14">
+      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-5 pt-24 pb-10 sm:px-8 sm:pt-28 sm:pb-14">
         <div className="grid items-end gap-10 lg:grid-cols-12">
           {/* Left Editorial Headline */}
           <div className="lg:col-span-8">
@@ -97,7 +97,7 @@ export function LandingHero() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.34, ease: SNAPPY_EASE }}
-              className="mt-8 flex flex-wrap items-center gap-4"
+              className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4"
             >
               <KineticActionButton
                 onClick={() => {
@@ -106,9 +106,9 @@ export function LandingHero() {
                     ?.scrollIntoView({ behavior: "smooth" });
                 }}
                 icon={<ArrowDown className="h-4 w-4" aria-hidden="true" />}
-                className="min-h-[54px] bg-[#D4F257] px-7 text-sm font-extrabold text-[#0C261C] shadow-lg"
+                className="min-h-[50px] bg-[#D4F257] px-6 text-sm font-extrabold text-[#0C261C] shadow-lg sm:min-h-[54px] sm:px-7"
               >
-                See all 9 pages
+                Explore How It Works
               </KineticActionButton>
 
               <button
@@ -116,7 +116,7 @@ export function LandingHero() {
                 onClick={() =>
                   openAuthModal(currentUser?.role ?? "organization")
                 }
-                className="inline-flex min-h-[54px] items-center gap-2 rounded-full border border-[#FAF7F0]/55 bg-[#0C261C]/35 px-6 text-sm font-semibold text-[#FAF7F0] backdrop-blur-sm transition-colors hover:border-[#FAF7F0] hover:bg-[#FAF7F0] hover:text-[#0C261C] cursor-pointer"
+                className="inline-flex min-h-[50px] items-center gap-2 rounded-full border border-[#FAF7F0]/55 bg-[#0C261C]/35 px-5 text-sm font-semibold text-[#FAF7F0] backdrop-blur-sm transition-colors hover:border-[#FAF7F0] hover:bg-[#FAF7F0] hover:text-[#0C261C] cursor-pointer sm:min-h-[54px] sm:px-6"
               >
                 <span>
                   {currentUser ? "Open Workspace" : "Sign In to Start"}
@@ -124,6 +124,31 @@ export function LandingHero() {
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </motion.div>
+
+            {/* Compact mobile live field proof strip */}
+            <div className="mt-6 flex items-center gap-3 rounded-2xl border border-white/18 bg-[#0D241B]/80 p-2.5 backdrop-blur-md lg:hidden">
+              <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl">
+                <Image
+                  src="/images/photos/vietnam-farmer-portrait.jpg"
+                  alt="Field interview partner in Vietnam"
+                  fill
+                  sizes="64px"
+                  className="object-cover object-top"
+                />
+              </div>
+              <div className="min-w-0 flex-1 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-[#7CECC5]">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#7CECC5]" />
+                  Live Capture · Quảng Nam
+                </div>
+                <p className="mt-0.5 truncate text-white/85">
+                  Voice 0:32 · GPS ±3.1m · Reviewed 96%
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#D4F257] px-2.5 py-1 text-[11px] font-extrabold text-[#0C261C]">
+                Paid
+              </span>
+            </div>
           </div>
 
           {/* Right Floating Live Field Proof Card */}
