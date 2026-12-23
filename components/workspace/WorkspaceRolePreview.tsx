@@ -7,11 +7,14 @@ import {
   AlertCircle,
   ArrowLeft,
   Bot,
+  Copy,
   Database,
   LogOut,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import { ROLE_LIST } from "@/lib/clarifield-seed";
+import { SUPABASE_RLS_FIX_SQL } from "@/lib/supabase-rest";
 import type { ClarifieldRole } from "@/lib/clarifield-types";
 import { useClarifield } from "@/lib/clarifield-context";
 import { useWorkspaceLenis } from "@/lib/use-workspace-lenis";
@@ -92,6 +95,9 @@ export function WorkspaceRolePreview({
     isHydrated,
     supabaseStatus,
     supabaseError,
+    supabaseErrorCode,
+    retrySupabaseSync,
+    copyWithToast,
     samples,
     openAgentDrawer,
     setSearchOpen,
@@ -117,9 +123,11 @@ export function WorkspaceRolePreview({
     supabaseStatus === "synced"
       ? "Supabase Live"
       : supabaseStatus === "connecting"
-        ? "Syncing…"
+        ? "Syncing..."
         : supabaseStatus === "error"
-          ? "Supabase Error"
+          ? supabaseErrorCode === "42501"
+            ? "RLS Fix (42501)"
+            : "Local Backup"
           : "Local Vault";
   const dbDotClass =
     supabaseStatus === "synced"
@@ -178,9 +186,36 @@ export function WorkspaceRolePreview({
               </button>
               <div
                 role="tooltip"
-                className="pointer-events-none invisible absolute top-full left-0 z-50 mt-2 w-72 rounded-xl border border-[#0C261C]/15 bg-[#0C1720] p-3 font-mono text-[10px] leading-relaxed text-[#EAF2F7] opacity-0 shadow-xl transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                className="invisible absolute top-full left-0 z-50 mt-2 w-80 space-y-2.5 rounded-xl border border-[#0C261C]/15 bg-[#0C1720] p-3.5 text-xs leading-relaxed text-[#EAF2F7] opacity-0 shadow-xl transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
               >
-                {dbTooltip}
+                <p className="break-words font-mono text-[11px] text-[#EAF2F7]/90">
+                  {dbTooltip}
+                </p>
+                {supabaseStatus === "error" ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyWithToast(
+                          SUPABASE_RLS_FIX_SQL,
+                          "Supabase RLS Fix SQL"
+                        )
+                      }
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#D4F257] px-3 text-[11px] font-bold text-[#0C261C] cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      <span>Copy SQL Fix</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void retrySupabaseSync()}
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-white/25 px-3 text-[11px] font-bold text-white cursor-pointer hover:bg-white/10"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      <span>Retry</span>
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

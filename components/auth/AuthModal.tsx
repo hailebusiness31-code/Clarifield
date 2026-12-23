@@ -6,14 +6,17 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Building2,
   Compass,
+  Copy,
   Database,
   Lock,
   LogIn,
+  RefreshCw,
   ShieldAlert,
   UserPlus,
   X,
 } from "lucide-react";
 import { VIETNAM_CORRIDORS, FIELD_REGIONS } from "@/lib/clarifield-seed";
+import { SUPABASE_RLS_FIX_SQL } from "@/lib/supabase-rest";
 import { useClarifield } from "@/lib/clarifield-context";
 import type { ClarifieldRole, RegionId } from "@/lib/clarifield-types";
 import {
@@ -36,7 +39,7 @@ const ROLE_OPTIONS: ReadonlyArray<{
   {
     role: "collector",
     title: "Field Scout",
-    desc: "Discover live Vietnam studies, capture FPIC/voice/photo/GPS & earn VND",
+    desc: "Discover nearby studies across SEA & worldwide, capture offline proof & earn locally",
     icon: Compass,
   },
   {
@@ -59,7 +62,11 @@ export function AuthFormContent({
     signInWithEmail,
     supabaseStatus,
     supabaseError,
+    supabaseErrorCode,
+    retrySupabaseSync,
+    copyWithToast,
   } = useClarifield();
+  const [showSyncInfo, setShowSyncInfo] = useState(false);
   const [mode, setMode] = useState<"register" | "signin">("register");
   const [role, setRole] = useState<ClarifieldRole>(defaultRole);
   const [name, setName] = useState("");
@@ -135,29 +142,72 @@ export function AuthFormContent({
           })}
         </div>
 
-        <span
+        <button
+          type="button"
+          onClick={() => {
+            if (supabaseStatus === "error") setShowSyncInfo((v) => !v);
+          }}
           title={supabaseError ?? undefined}
-          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
             supabaseStatus === "error"
-              ? "text-rose-700"
-              : "text-[#0C261C]/65"
+              ? "cursor-pointer bg-amber-100 text-amber-900 hover:bg-amber-200/80"
+              : "cursor-default text-[#0C261C]/70"
           }`}
         >
           <Database
             className={`h-3.5 w-3.5 ${
-              supabaseStatus === "error" ? "text-rose-600" : "text-[#0D7A5F]"
+              supabaseStatus === "error" ? "text-amber-700" : "text-[#0D7A5F]"
             }`}
             aria-hidden="true"
           />
-          {supabaseStatus === "synced"
-            ? "SUPABASE LIVE"
-            : supabaseStatus === "error"
-              ? `SYNC ERROR${supabaseError ? ` · ${supabaseError.slice(0, 26)}` : ""}`
-              : supabaseStatus === "connecting"
-                ? "SYNCING…"
-                : "SHA-256 LOCAL VAULT"}
-        </span>
+          <span>
+            {supabaseStatus === "synced"
+              ? "Supabase Live"
+              : supabaseStatus === "error"
+                ? supabaseErrorCode === "42501"
+                  ? "RLS Policy Needed (42501)"
+                  : "Local Vault Backup"
+                : supabaseStatus === "connecting"
+                  ? "Connecting..."
+                  : "Local Vault"}
+          </span>
+        </button>
       </div>
+
+      {supabaseStatus === "error" && (showSyncInfo || supabaseErrorCode === "42501") ? (
+        <div className="space-y-2.5 rounded-2xl border border-amber-300/80 bg-amber-50/90 p-3.5 text-xs text-amber-950">
+          <p className="font-semibold">
+            {supabaseErrorCode === "42501"
+              ? "Supabase connected, but PostgreSQL blocked anon access (42501). Your account works safely on Local Vault now."
+              : "Cloud sync paused. Your account works safely on Local Vault now."}
+          </p>
+          {supabaseError ? (
+            <p className="break-words font-mono text-[11px] text-amber-900/80">
+              {supabaseError}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() =>
+                void copyWithToast(SUPABASE_RLS_FIX_SQL, "Supabase RLS Fix SQL")
+              }
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#0C261C] px-3.5 text-xs font-bold text-[#D4F257] cursor-pointer"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Copy SQL Fix</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void retrySupabaseSync()}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-amber-700/30 bg-white px-3.5 text-xs font-bold text-amber-900 cursor-pointer hover:bg-amber-100/70"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Retry Sync</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {mode === "register" ? (
@@ -396,7 +446,8 @@ export function AuthModal() {
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-[#FAF7F0]/75 sm:text-sm">
                   Create an account or sign in to design real studies, dispatch
-                  to Vietnam scouts, verify submissions, and release escrow.
+                  to Southeast Asia &amp; global scouts, verify submissions, and
+                  release escrow.
                 </p>
               </div>
               <button

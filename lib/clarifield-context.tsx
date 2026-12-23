@@ -34,6 +34,8 @@ import { computePacketSha256 } from "@/lib/clarifield-crypto";
 import {
   fetchWorkspaceFromSupabase,
   isSupabaseConfigured,
+  signInSupabaseAuth,
+  signUpSupabaseAuth,
   syncEscrowToSupabase,
   syncProjectToSupabase,
   syncSampleToSupabase,
@@ -56,6 +58,7 @@ const OFFLINE_QUEUE_KEY = "clarifield_offline_queue_v5";
 const TRUST_SCORE_KEY = "clarifield_trust_profile_v5";
 const WALLET_KEY = "clarifield_wallet_v5";
 const SUPABASE_INIT_ONCE_KEY = "clarifield_supabase_init_once_v6";
+const SUPABASE_JWT_STORAGE_KEY = "clarifield_supabase_jwt_v1";
 
 export type SupabaseStatus = "local" | "connecting" | "synced" | "error";
 
@@ -159,6 +162,8 @@ interface ClarifieldContextValue {
   supabaseConnected: boolean;
   supabaseStatus: SupabaseStatus;
   supabaseError: string | null;
+  supabaseErrorCode: string | null;
+  retrySupabaseSync: () => Promise<void>;
 
   // Offline Queue & Auto-Sync
   isOfflineMode: boolean;
@@ -393,6 +398,10 @@ export function ClarifieldProvider({
     isSupabaseConfigured() ? "connecting" : "local"
   );
   const [supabaseError, setSupabaseError] = useState<string | null>(null);
+  const [supabaseErrorCode, setSupabaseErrorCode] = useState<string | null>(
+    null
+  );
+  const supabaseTokenRef = useRef<string | null>(null);
   const bootstrapRanRef = useRef(false);
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -440,17 +449,32 @@ export function ClarifieldProvider({
     [dismissToast]
   );
 
+  const storeSupabaseToken = useCallback((token: string | null) => {
+    supabaseTokenRef.current = token;
+    try {
+      if (token) {
+        window.sessionStorage.setItem(SUPABASE_JWT_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(SUPABASE_JWT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const handleSyncOutcome = useCallback(
     (result: SyncWriteResult) => {
       if (!isSupabaseConfigured()) return;
       if (result.ok) {
         setSupabaseStatus("synced");
         setSupabaseError(null);
+        setSupabaseErrorCode(null);
         return;
       }
       if (result.error) {
         setSupabaseStatus("error");
         setSupabaseError(result.error.message);
+        setSupabaseErrorCode(result.error.code ?? null);
         showToast({
           title: `Supabase sync failed (${result.error.status ?? "Network"})`,
           description: result.error.message,
@@ -460,6 +484,46 @@ export function ClarifieldProvider({
     },
     [showToast]
   );
+
+  const retrySupabaseSync = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setSupabaseStatus("local");
+      setSupabaseError(null);
+      setSupabaseErrorCode(null);
+      return;
+    }
+    setSupabaseStatus("connecting");
+    setSupabaseError(null);
+    setSupabaseErrorCode(null);
+    const remote = await fetchWorkspaceFromSupabase(supabaseTokenRef.current);
+    if (!remote.ok) {
+      setSupabaseStatus("error");
+      setSupabaseError(remote.error.message);
+      setSupabaseErrorCode(remote.error.code ?? null);
+      showToast({
+        title: `Supabase still blocked (${remote.error.code ?? remote.error.status ?? "Network"})`,
+        description: remote.error.message,
+        tone: "amber",
+      });
+      return;
+    }
+    if (
+      remote.projects.length + remote.samples.length + remote.escrow.length >
+      0
+    ) {
+      setProjects(remote.projects);
+      setSamples(remote.samples);
+      setEscrow(remote.escrow);
+    }
+    setSupabaseStatus("synced");
+    setSupabaseError(null);
+    setSupabaseErrorCode(null);
+    showToast({
+      title: "Supabase connected",
+      description: "Live Postgres sync is active.",
+      tone: "emerald",
+    });
+  }, [showToast]);
 
   // Hydrate persisted real workspace state, accounts, session & sync bidirectionally with Supabase
   useEffect(() => {
@@ -530,17 +594,29 @@ export function ClarifieldProvider({
         // Leave clean empty state on corrupted local storage
       }
 
+      try {
+        const storedJwt = window.sessionStorage.getItem(
+          SUPABASE_JWT_STORAGE_KEY
+        );
+        if (storedJwt) supabaseTokenRef.current = storedJwt;
+      } catch {
+        // Ignore storage errors
+      }
+
       if (isSupabaseConfigured()) {
         void (async () => {
-          const remote = await fetchWorkspaceFromSupabase();
+          const remote = await fetchWorkspaceFromSupabase(
+            supabaseTokenRef.current
+          );
           if (!remote.ok) {
-            // Surface real HTTP / PostgREST / RLS error without overwriting local data
             setSupabaseStatus("error");
             setSupabaseError(remote.error.message);
+            setSupabaseErrorCode(remote.error.code ?? null);
             return;
           }
 
           setSupabaseError(null);
+          setSupabaseErrorCode(null);
           const remoteTotal =
             remote.projects.length +
             remote.samples.length +
@@ -554,8 +630,6 @@ export function ClarifieldProvider({
             return;
           }
 
-          // Remote returned HTTP 200 and all 3 tables are genuinely empty.
-          // Run optional one-time push ONLY if user already has local studies & never ran before.
           let alreadyBootstrapped = false;
           try {
             alreadyBootstrapped =
@@ -570,21 +644,20 @@ export function ClarifieldProvider({
             localProjects.length > 0
           ) {
             bootstrapRanRef.current = true;
+            const opts = {
+              ignoreDuplicates: true,
+              accessToken: supabaseTokenRef.current,
+            };
             const results = await Promise.all([
-              ...localProjects.map((p) =>
-                syncProjectToSupabase(p, { ignoreDuplicates: true })
-              ),
-              ...localSamples.map((s) =>
-                syncSampleToSupabase(s, { ignoreDuplicates: true })
-              ),
-              ...localEscrow.map((tx) =>
-                syncEscrowToSupabase(tx, { ignoreDuplicates: true })
-              ),
+              ...localProjects.map((p) => syncProjectToSupabase(p, opts)),
+              ...localSamples.map((s) => syncSampleToSupabase(s, opts)),
+              ...localEscrow.map((tx) => syncEscrowToSupabase(tx, opts)),
             ]);
             const failed = results.find((r) => !r.ok && r.error);
             if (failed?.error) {
               setSupabaseStatus("error");
               setSupabaseError(failed.error.message);
+              setSupabaseErrorCode(failed.error.code ?? null);
               return;
             }
             try {
@@ -812,6 +885,39 @@ export function ClarifieldProvider({
       setCurrentUser(session);
       setActiveCorridorId(input.corridorId);
       setIsAuthModalOpen(false);
+
+      if (isSupabaseConfigured()) {
+        void signUpSupabaseAuth(cleanEmail, cleanPassword, {
+          name: cleanName,
+          role: input.role,
+          organization: account.organization,
+          corridorId: input.corridorId,
+          dialectSpecialty: account.dialectSpecialty,
+        }).then(async (authRes) => {
+          if (authRes.accessToken) {
+            storeSupabaseToken(authRes.accessToken);
+            const remote = await fetchWorkspaceFromSupabase(
+              authRes.accessToken
+            );
+            if (remote.ok) {
+              setSupabaseStatus("synced");
+              setSupabaseError(null);
+              setSupabaseErrorCode(null);
+              if (
+                remote.projects.length +
+                  remote.samples.length +
+                  remote.escrow.length >
+                0
+              ) {
+                setProjects(remote.projects);
+                setSamples(remote.samples);
+                setEscrow(remote.escrow);
+              }
+            }
+          }
+        });
+      }
+
       showToast({
         title: `Account created for ${cleanName}`,
         description: `Signed into ${session.role.toUpperCase()} workspace.`,
@@ -819,7 +925,7 @@ export function ClarifieldProvider({
       });
       return { ok: true, user: session };
     },
-    [showToast]
+    [showToast, storeSupabaseToken]
   );
 
   const signInWithEmail = useCallback(
@@ -833,7 +939,84 @@ export function ClarifieldProvider({
       const found = accounts.find(
         (acc) => acc.email.toLowerCase() === cleanEmail
       );
+
+      // Progressive Supabase Auth sign-in for JWT acquisition and cross-device access
+      const sbAuth = isSupabaseConfigured()
+        ? await signInSupabaseAuth(cleanEmail, password)
+        : { accessToken: null, authSucceeded: false };
+
+      if (sbAuth.accessToken) {
+        storeSupabaseToken(sbAuth.accessToken);
+        void fetchWorkspaceFromSupabase(sbAuth.accessToken).then((remote) => {
+          if (remote.ok) {
+            setSupabaseStatus("synced");
+            setSupabaseError(null);
+            setSupabaseErrorCode(null);
+            if (
+              remote.projects.length +
+                remote.samples.length +
+                remote.escrow.length >
+              0
+            ) {
+              setProjects(remote.projects);
+              setSamples(remote.samples);
+              setEscrow(remote.escrow);
+            }
+          }
+        });
+      }
+
       if (!found) {
+        if (sbAuth.authSucceeded) {
+          const meta = sbAuth.userMetadata ?? {};
+          const roleRaw = String(meta.role ?? "organization");
+          const safeRole: ClarifieldRole =
+            roleRaw === "collector" || roleRaw === "verifier"
+              ? roleRaw
+              : "organization";
+          const corridorRaw = String(meta.corridorId ?? "mekong-vietnam");
+          const safeCorridor = getRegionById(corridorRaw as RegionId).id;
+          const displayName =
+            typeof meta.name === "string" && meta.name.trim()
+              ? meta.name.trim()
+              : cleanEmail.split("@")[0];
+          const passwordHash = await computePacketSha256(
+            `clf_auth:${cleanEmail}:${password}`
+          );
+          const restored: ClarifieldUserAccount = {
+            id: `usr-${passwordHash.slice(0, 10)}`,
+            name: displayName,
+            email: cleanEmail,
+            passwordHash,
+            role: safeRole,
+            organization:
+              typeof meta.organization === "string" && meta.organization.trim()
+                ? meta.organization.trim()
+                : "Clarifield Research Member",
+            corridorId: safeCorridor,
+            dialectSpecialty:
+              typeof meta.dialectSpecialty === "string"
+                ? meta.dialectSpecialty
+                : "English",
+            handle: `USR-${passwordHash.slice(0, 4).toUpperCase()}`,
+            avatarInitials: makeInitials(displayName),
+            signedInAt: new Date().toISOString(),
+          };
+          const nextAccounts = [restored, ...accounts];
+          writeStoredAccounts(nextAccounts);
+          setRegisteredAccountsCount(nextAccounts.length);
+          const { passwordHash: _ignoredHash, ...restoredSession } = restored;
+          void _ignoredHash;
+          setCurrentUser(restoredSession);
+          setActiveCorridorId(restoredSession.corridorId);
+          setIsAuthModalOpen(false);
+          showToast({
+            title: `Welcome back, ${restoredSession.name}`,
+            description: "Signed in via Supabase Auth.",
+            tone: "emerald",
+          });
+          return { ok: true, user: restoredSession };
+        }
         return {
           ok: false,
           error:
@@ -844,7 +1027,7 @@ export function ClarifieldProvider({
       const candidateHash = await computePacketSha256(
         `clf_auth:${cleanEmail}:${password}`
       );
-      if (candidateHash !== found.passwordHash) {
+      if (candidateHash !== found.passwordHash && !sbAuth.authSucceeded) {
         return { ok: false, error: "Incorrect password. Please try again." };
       }
 
@@ -864,7 +1047,7 @@ export function ClarifieldProvider({
       });
       return { ok: true, user: session };
     },
-    [showToast]
+    [showToast, storeSupabaseToken]
   );
 
   const switchActiveRole = useCallback((role: ClarifieldRole) => {
@@ -875,6 +1058,7 @@ export function ClarifieldProvider({
   }, []);
 
   const signOut = useCallback(() => {
+    storeSupabaseToken(null);
     setCurrentUser(null);
     setIsAgentDrawerOpen(false);
     setExpandedSampleId(null);
@@ -883,7 +1067,7 @@ export function ClarifieldProvider({
       description: "Sign back in anytime to access your studies & escrow.",
       tone: "cyan",
     });
-  }, [showToast]);
+  }, [showToast, storeSupabaseToken]);
 
   const recordProjectQualification = useCallback(
     (projectId: string, passed: boolean, tabWarnings: number) => {
@@ -978,7 +1162,7 @@ export function ClarifieldProvider({
       };
 
       setProjects((prev) => [newProject, ...prev]);
-      void syncProjectToSupabase(newProject).then(handleSyncOutcome);
+      void syncProjectToSupabase(newProject, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
 
       showToast({
         title:
@@ -1003,7 +1187,7 @@ export function ClarifieldProvider({
         prev.map((p) => {
           if (p.id !== projectId) return p;
           const updated = { ...p, status: nextStatus, updatedAt: nowIso };
-          void syncProjectToSupabase(updated).then(handleSyncOutcome);
+          void syncProjectToSupabase(updated, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1299,13 +1483,13 @@ export function ClarifieldProvider({
               riskLevel === "High" ? p.flaggedSamples + 1 : p.flaggedSamples,
             updatedAt: nowIso,
           };
-          void syncProjectToSupabase(updated).then(handleSyncOutcome);
+          void syncProjectToSupabase(updated, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
           return updated;
         })
       );
 
-      void syncSampleToSupabase(newSample).then(handleSyncOutcome);
-      void syncEscrowToSupabase(newEscrow).then(handleSyncOutcome);
+      void syncSampleToSupabase(newSample, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
+      void syncEscrowToSupabase(newEscrow, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
 
       showToast({
         title:
@@ -1433,7 +1617,7 @@ export function ClarifieldProvider({
               remediationNote: undefined,
             },
           };
-          void syncSampleToSupabase(updated).then(handleSyncOutcome);
+          void syncSampleToSupabase(updated, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1456,7 +1640,7 @@ export function ClarifieldProvider({
           return tx;
         })
       );
-      if (releasedTx) void syncEscrowToSupabase(releasedTx).then(handleSyncOutcome);
+      if (releasedTx) void syncEscrowToSupabase(releasedTx, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
 
       const matchedProject = projects.find((p) => p.id === target.projectId);
       if (matchedProject) {
@@ -1478,7 +1662,7 @@ export function ClarifieldProvider({
         setProjects((prev) =>
           prev.map((p) => (p.id === target.projectId ? updatedProj : p))
         );
-        void syncProjectToSupabase(updatedProj).then(handleSyncOutcome);
+        void syncProjectToSupabase(updatedProj, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
       }
 
       setTrustScore((prev) => Math.min(100, prev + 2));
@@ -1518,7 +1702,7 @@ export function ClarifieldProvider({
               verifierRubric: rubric ?? s.riskTriage.verifierRubric,
             },
           };
-          void syncSampleToSupabase(updated).then(handleSyncOutcome);
+          void syncSampleToSupabase(updated, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1556,7 +1740,7 @@ export function ClarifieldProvider({
               verifierRubric: rubric ?? s.riskTriage.verifierRubric,
             },
           };
-          void syncSampleToSupabase(updated).then(handleSyncOutcome);
+          void syncSampleToSupabase(updated, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
           return updated;
         })
       );
@@ -1574,7 +1758,7 @@ export function ClarifieldProvider({
           return tx;
         })
       );
-      if (heldTx) void syncEscrowToSupabase(heldTx).then(handleSyncOutcome);
+      if (heldTx) void syncEscrowToSupabase(heldTx, { accessToken: supabaseTokenRef.current }).then(handleSyncOutcome);
 
       showToast({
         title: `${sampleId} rejected & escrow frozen`,
@@ -1662,6 +1846,8 @@ export function ClarifieldProvider({
       supabaseConnected,
       supabaseStatus,
       supabaseError,
+      supabaseErrorCode,
+      retrySupabaseSync,
       isOfflineMode,
       setOfflineMode,
       offlineQueue,
@@ -1719,6 +1905,8 @@ export function ClarifieldProvider({
       supabaseConnected,
       supabaseStatus,
       supabaseError,
+      supabaseErrorCode,
+      retrySupabaseSync,
       isOfflineMode,
       setOfflineMode,
       offlineQueue,

@@ -1,4 +1,4 @@
--- Clarifield Global Trust Layer — Optional Supabase PostgreSQL Schema
+-- Clarifield Global Trust Layer: Supabase PostgreSQL Schema & RLS Setup
 -- Apply in Supabase SQL Editor when enabling NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY.
 
 create table if not exists public.projects (
@@ -68,35 +68,51 @@ create table if not exists public.escrow_transactions (
   ledger_hash text not null
 );
 
+-- Explicit schema & table grants required for anon + authenticated PostgREST access
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.projects to anon, authenticated;
+grant select, insert, update, delete on public.evidence_samples to anon, authenticated;
+grant select, insert, update, delete on public.escrow_transactions to anon, authenticated;
+
 alter table public.projects enable row level security;
 alter table public.evidence_samples enable row level security;
 alter table public.escrow_transactions enable row level security;
 
--- Public read policies for transparent cryptographic provenance demos
+-- Idempotent RLS policies for anon & authenticated clients
+drop policy if exists "Public read projects" on public.projects;
 create policy "Public read projects"
-  on public.projects for select using (true);
+  on public.projects for select to anon, authenticated using (true);
 
-create policy "Public read evidence_samples"
-  on public.evidence_samples for select using (true);
-
-create policy "Public read escrow_transactions"
-  on public.escrow_transactions for select using (true);
-
--- Authenticated / demo insert & update policies (restrict to auth.uid() in production)
+drop policy if exists "Insert projects" on public.projects;
 create policy "Insert projects"
-  on public.projects for insert with check (true);
+  on public.projects for insert to anon, authenticated with check (true);
 
+drop policy if exists "Update projects" on public.projects;
 create policy "Update projects"
-  on public.projects for update using (true) with check (true);
+  on public.projects for update to anon, authenticated using (true) with check (true);
 
+drop policy if exists "Public read evidence_samples" on public.evidence_samples;
+create policy "Public read evidence_samples"
+  on public.evidence_samples for select to anon, authenticated using (true);
+
+drop policy if exists "Insert evidence_samples" on public.evidence_samples;
 create policy "Insert evidence_samples"
-  on public.evidence_samples for insert with check (true);
+  on public.evidence_samples for insert to anon, authenticated with check (true);
 
+drop policy if exists "Update evidence_samples" on public.evidence_samples;
 create policy "Update evidence_samples"
-  on public.evidence_samples for update using (true);
+  on public.evidence_samples for update to anon, authenticated using (true) with check (true);
 
+drop policy if exists "Public read escrow_transactions" on public.escrow_transactions;
+create policy "Public read escrow_transactions"
+  on public.escrow_transactions for select to anon, authenticated using (true);
+
+drop policy if exists "Insert escrow_transactions" on public.escrow_transactions;
 create policy "Insert escrow_transactions"
-  on public.escrow_transactions for insert with check (true);
+  on public.escrow_transactions for insert to anon, authenticated with check (true);
 
+drop policy if exists "Update escrow_transactions" on public.escrow_transactions;
 create policy "Update escrow_transactions"
-  on public.escrow_transactions for update using (true);
+  on public.escrow_transactions for update to anon, authenticated using (true) with check (true);
+
+notify pgrst, 'reload schema';

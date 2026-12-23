@@ -148,9 +148,12 @@ export function ScrollPaperOpening() {
 
   const wipeUp = smooth(0.14, 0.22, p);
   const actBOut = smooth(0.33, 0.39, p);
-  const paperRise = smooth(0.19, 0.27, p);
-  const strikeDraw = smooth(0.26, 0.32, p);
-  const solutionPop = smooth(0.29, 0.35, p);
+  const paperRise = smooth(0.18, 0.25, p);
+  const strike1 = smooth(0.21, 0.255, p);
+  const strike2 = smooth(0.24, 0.285, p);
+  const strike3 = smooth(0.27, 0.315, p);
+  const stampSlam = smooth(0.28, 0.32, p);
+  const solutionPop = smooth(0.3, 0.35, p);
 
   const actCIn = smooth(0.34, 0.4, p);
   const actCOut = smooth(0.47, 0.52, p);
@@ -309,53 +312,101 @@ export function ScrollPaperOpening() {
               className="pointer-events-none absolute top-[11%] right-[4%] rotate-12 sm:top-[15%] sm:right-[7%]"
             />
 
-            <div className="relative z-10 w-full max-w-2xl space-y-5">
-              {/* Old Broken Agency Claim Sheet */}
+            <div className="relative z-10 w-full max-w-3xl space-y-4 sm:space-y-5">
+              {/* Old Fieldwork Dossier: 3-Row Exact-Center Strike Transformation + OUTDATED Stamp */}
               <div
-                className="paper-sticker relative overflow-hidden !bg-[#F8F1E1] px-5 py-6 text-left sm:px-9 sm:py-8"
+                className="paper-sticker relative overflow-hidden !bg-[#F8F1E1] px-4 py-5 text-left sm:px-8 sm:py-7"
                 style={{
-                  transform: `translateY(${(1 - paperRise) * 50}px) rotate(-1deg)`,
+                  transform: `translateY(${(1 - paperRise) * 44}px) rotate(-0.8deg)`,
                 }}
               >
                 <span
                   aria-hidden="true"
                   className="masking-tape absolute -top-2.5 left-1/2 h-5 w-24 -translate-x-1/2 rotate-1 sm:w-28"
                 />
-                <p className="font-editorial text-base italic text-[#5C4B38] sm:text-xl">
-                  The old fieldwork reality
-                </p>
 
-                <div className="relative mt-3 inline-block">
-                  <p className="font-display text-2xl font-extrabold leading-tight text-[#1E1A16] sm:text-4xl">
-                    Agencies take 6 to 8 weeks, warp nuance through translators, and burn 78% of your budget.
+                <div className="flex items-center justify-between gap-3 border-b border-[#5C4B38]/20 pb-3">
+                  <p className="font-editorial text-lg italic text-[#5C4B38] sm:text-2xl">
+                    The old fieldwork reality
                   </p>
-                  <svg
-                    viewBox="0 0 640 130"
-                    className="pointer-events-none absolute inset-0 h-full w-full"
-                    preserveAspectRatio="none"
+                  <span
                     aria-hidden="true"
+                    className="inline-block rounded-md border-[3px] border-double border-[#B91C1C] px-2.5 py-0.5 font-display text-[11px] font-extrabold tracking-[0.18em] text-[#B91C1C] sm:px-3.5 sm:py-1 sm:text-sm"
+                    style={{
+                      opacity: stampSlam,
+                      transform: `scale(${1.35 - stampSlam * 0.35}) rotate(-9deg)`,
+                    }}
                   >
-                    <path
-                      d="M 8 38 Q 210 22 420 34 T 632 28"
-                      fill="none"
-                      stroke="#DC2626"
-                      strokeWidth="11"
-                      strokeLinecap="round"
-                      strokeDasharray="700"
-                      strokeDashoffset={700 * (1 - strikeDraw)}
-                    />
-                    <path
-                      d="M 14 96 Q 240 80 460 92 T 624 84"
-                      fill="none"
-                      stroke="#DC2626"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeDasharray="700"
-                      strokeDashoffset={
-                        700 * (1 - Math.max(0, strikeDraw - 0.14) / 0.86)
-                      }
-                    />
-                  </svg>
+                    OUTDATED
+                  </span>
+                </div>
+
+                <div className="mt-1 divide-y divide-dashed divide-[#5C4B38]/22">
+                  {[
+                    {
+                      oldText: "6 to 8 weeks on fly in agencies",
+                      newText: "48 hours direct",
+                      progress: strike1,
+                      badgeClass: "bg-[#0C261C] text-[#D4F257]",
+                    },
+                    {
+                      oldText: "Nuance warped by translators",
+                      newText: "Native dialect voice",
+                      progress: strike2,
+                      badgeClass: "bg-[#E5F1EA] text-[#0D7A5F]",
+                    },
+                    {
+                      oldText: "78% burned on middlemen",
+                      newText: "78% to local scouts",
+                      progress: strike3,
+                      badgeClass: "bg-[#D4F257] text-[#0C261C]",
+                    },
+                  ].map((row) => {
+                    const revealed = Math.max(0, (row.progress - 0.52) / 0.48);
+                    return (
+                      <div
+                        key={row.oldText}
+                        className="flex flex-col items-start justify-between gap-2 py-3 sm:flex-row sm:items-center sm:gap-4 sm:py-3.5"
+                      >
+                        <span className="relative inline-block max-w-full">
+                          <span
+                            className="font-display whitespace-nowrap text-[14px] font-extrabold leading-tight text-[#1E1A16] transition-opacity sm:text-xl"
+                            style={{ opacity: 1 - row.progress * 0.58 }}
+                          >
+                            {row.oldText}
+                          </span>
+                          <svg
+                            viewBox="0 0 400 24"
+                            preserveAspectRatio="none"
+                            className="pointer-events-none absolute -inset-x-1.5 top-1/2 h-3.5 w-[calc(100%+12px)] -translate-y-1/2"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M 4 13 Q 160 8 396 12"
+                              fill="none"
+                              stroke="#DC2626"
+                              strokeWidth="5.5"
+                              strokeLinecap="round"
+                              pathLength="100"
+                              strokeDasharray="100"
+                              strokeDashoffset={100 * (1 - row.progress)}
+                            />
+                          </svg>
+                        </span>
+
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold shadow-xs sm:px-3.5 sm:text-sm ${row.badgeClass}`}
+                          style={{
+                            opacity: revealed,
+                            transform: `scale(${0.82 + revealed * 0.18}) translateX(${(1 - revealed) * 10}px)`,
+                          }}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{row.newText}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
